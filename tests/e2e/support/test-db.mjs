@@ -33,7 +33,11 @@ CREATE SCHEMA IF NOT EXISTS auth;
 CREATE TABLE IF NOT EXISTS auth.users (
   id uuid PRIMARY KEY, email text NOT NULL, email_confirmed_at timestamptz, created_at timestamptz NOT NULL DEFAULT now(),
   raw_user_meta_data jsonb NOT NULL DEFAULT '{}'
-);`);
+);
+-- What the site reads (prisma/sql/app-role.sql)
+CREATE SCHEMA IF NOT EXISTS private;
+CREATE OR REPLACE VIEW private.applicant_accounts AS
+  SELECT id, email, email_confirmed_at, created_at, raw_user_meta_data FROM auth.users WHERE raw_user_meta_data ? 'application';`);
 
 // Test accounts. User.id = the auth user id in tests/e2e/support/mock-auth.mjs
 await db.exec(`

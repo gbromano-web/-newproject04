@@ -2,7 +2,8 @@
 -- The site used to connect as "postgres" (bypasses every rule, can change the schema,
 -- reads auth password hashes). gsp_app can only do what the site's code does:
 --   * read/write the tables it uses, with only the operations it uses (no TRUNCATE, no DDL)
---   * read five columns of auth.users for the admin screen (never password hashes or tokens)
+--   * read agent applications through private.applicant_accounts, a view of five columns of
+--     auth.users (never password hashes or tokens); it has no access to the auth schema itself
 --   * nothing in storage, cron, vault or other schemas; no unused tables
 -- BYPASSRLS: every public table has RLS on with no policies, which is what keeps the
 -- public API (anon/authenticated) out; the site enforces per-agent access in code.
@@ -34,10 +35,19 @@ GRANT SELECT, INSERT                 ON "ApplicationDecision" TO gsp_app;
 GRANT INSERT                         ON "AuditLog", "PriceChange" TO gsp_app;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO gsp_app;
 
--- Admin screen: applications live in Supabase Auth. Only these columns.
-GRANT USAGE ON SCHEMA auth TO gsp_app;
+-- Admin screen: applications live in Supabase Auth. Supabase doesn't let postgres pass on
+-- access to the auth schema, so the site reads a view owned by postgres in the private
+-- schema (not exposed by the Data API). Live as 14_applicant_accounts_view.
+CREATE SCHEMA IF NOT EXISTS private;
+REVOKE ALL ON SCHEMA private FROM PUBLIC, anon;
+CREATE OR REPLACE VIEW private.applicant_accounts AS
+  SELECT id, email, email_confirmed_at, created_at, raw_user_meta_data
+    FROM auth.users
+   WHERE raw_user_meta_data ? 'application';
+REVOKE ALL ON private.applicant_accounts FROM PUBLIC, anon, authenticated;
+GRANT USAGE ON SCHEMA private TO gsp_app;
+GRANT SELECT ON private.applicant_accounts TO gsp_app;
 REVOKE ALL ON auth.users FROM gsp_app;
-GRANT SELECT (id, email, email_confirmed_at, created_at, raw_user_meta_data) ON auth.users TO gsp_app;
 
 -- Not the site's job: maintenance functions run from pg_cron as postgres
 REVOKE ALL ON FUNCTION public.erase_user(text, text, text), public.purge_old_leads(integer), public.enforce_plan_limits(interval) FROM PUBLIC, gsp_app;
