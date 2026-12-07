@@ -879,7 +879,9 @@ SELECT pg_get_constraintdef(oid) LIKE '%UAE_BROKER%' FROM pg_constraint WHERE co
 
 ### 7.7 Test agent accounts
 
-Four test logins exist on the live site (created 3 Nov 2026). They are marked as test accounts:
+**Removed 7 Dec 2026** with the SQL below, before launch: the live database now holds no accounts, agents, listings or leads, only reference data (137 locations, 21 amenities, the payment switches) and the audit log. Keep this section for the next time test accounts are needed.
+
+Four test logins existed on the live site (created 3 Nov 2026). They were marked as test accounts:
 - Their agent ids start with `test_`.
 - Their display names start with "TEST".
 - Their Supabase metadata has `test_account: true`.
@@ -904,7 +906,7 @@ The logins and password were given to the owner directly and are not stored in t
 BEGIN;
 DELETE FROM "Lead" WHERE "agentId" LIKE 'test\_%';
 DELETE FROM "Property" WHERE "agentId" LIKE 'test\_%';
-UPDATE "Agent" SET "supervisingBrokerId" = NULL WHERE id LIKE 'test\_%';
+DELETE FROM "Agent" WHERE id LIKE 'test\_%' AND "supervisingBrokerId" IS NOT NULL;  -- salespersons first (their licence rule needs the broker link)
 DELETE FROM "Agent" WHERE id LIKE 'test\_%';
 DELETE FROM "User" WHERE id IN (SELECT id::text FROM auth.users WHERE raw_user_meta_data->>'test_account' = 'true');
 DELETE FROM auth.users WHERE raw_user_meta_data->>'test_account' = 'true';   -- identities and sessions cascade
