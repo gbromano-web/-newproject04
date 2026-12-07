@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { db } from "./db";
 
 export interface NewLead {
-  channel: "VIBER" | "WHATSAPP" | "INQUIRY" | "SAMPLE_COMPUTATION";
+  channel: "VIBER" | "WHATSAPP" | "INQUIRY" | "SAMPLE_COMPUTATION" | "CALL";
   propertyId: string;
   agentId: string;
   ipHash: string;

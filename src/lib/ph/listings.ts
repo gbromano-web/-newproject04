@@ -4,6 +4,7 @@
 // phone numbers use an obviously-demo 0000 block.
 
 import type { CountryCode } from "../markets";
+import { phoneHint } from "@/lib/phone-format";
 import { UAE_AGENTS, UAE_LISTINGS } from "../uae/samples";
 import type { ListingImage } from "./photos";
 
@@ -307,6 +308,16 @@ const ALL_AGENTS = [...AGENTS, ...UAE_AGENTS];
 export const getAgent = (id: string) => ALL_AGENTS.find((a) => a.id === id)!;
 /** The listing's agent: embedded by the data layer, or looked up among the samples. */
 export const agentOf = (l: PhListing): PhAgent => l.agent ?? getAgent(l.agentId);
+
+/**
+ * What a page may send to the browser about an agent: everything except their
+ * numbers (scrapers harvest them). The number is fetched on request from
+ * /api/ph/leads/call; Viber and WhatsApp go through /api/ph/leads/*.
+ */
+export type PublicAgent = Omit<PhAgent, "mobile" | "viber" | "whatsapp"> & { phoneHint: string };
+export const publicAgent = ({ mobile, viber: _v, whatsapp: _w, ...a }: PhAgent): PublicAgent => ({ ...a, phoneHint: phoneHint(mobile) });
+/** A listing for browser-side components (maps): no agent contact details. */
+export const withoutContact = ({ agent: _a, ...l }: PhListing): PhListing => l;
 
 /** Homepage "New on Go Search Property": newest in one market */
 export const latestListings = (n = 6, country: CountryCode = "PH") =>

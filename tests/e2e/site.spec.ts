@@ -289,7 +289,16 @@ test.describe("Site health", () => {
     expect(health).toMatchObject({ status: "ok", database: "ok" });
     const robots = await (await request.get("/robots.txt")).text();
     expect(robots).toContain("Disallow: /agent/");
+    expect(robots).toContain("Disallow: /admin");
     expect(robots).toContain("Sitemap:");
+    // AI training crawlers are turned away from everything; AI search and assistants follow the normal rules
+    const groups = robots.split(/\n\s*\n/);
+    const training = groups.find((g) => /User-Agent: GPTBot/i.test(g))!;
+    expect(training).toMatch(/User-Agent: ClaudeBot/i);
+    expect(training).toMatch(/User-Agent: CCBot/i);
+    expect(training).toMatch(/User-Agent: Google-Extended/i);
+    expect(training).toMatch(/Disallow: \/$/m);
+    expect(robots).not.toMatch(/User-Agent: (OAI-SearchBot|ChatGPT-User|PerplexityBot|Claude-User|Googlebot)\b/i);
     const sitemap = await (await request.get("/sitemap.xml")).text();
     expect(sitemap).toContain(`/property/${PH.slug}`);
     expect(sitemap).toContain(`/property/${AE.slug}`);
@@ -319,6 +328,54 @@ test.describe("Site health", () => {
     for (let i = 0; i < 7; i++) codes.push((await request.post("/api/ph/leads", { data: body, headers: { "x-real-ip": "203.0.113.77" } })).status());
     expect(codes.slice(0, 5)).toEqual([201, 201, 201, 201, 201]);
     expect(codes.slice(5)).toEqual([429, 429]);
+  });
+});
+
+test.describe("Scraping protection", () => {
+  // Maria Santos, the agent of both test listings in the Philippines
+  const MOBILE = "+639990000001";
+  const DIGITS = "9990000001";
+
+  test("agents' numbers are not in listing or search pages; a visitor reveals one on request", async ({ page, request }) => {
+    await sql(`DELETE FROM "Lead" WHERE channel = 'CALL'`);
+    for (const path of [`/property/${PH.slug}`, "/search?location=Taguig", "/"]) {
+      const html = await (await request.get(path)).text();
+      expect(html, path).not.toContain(DIGITS);
+    }
+    // Omar Saeed, the UAE test agent
+    for (const path of [`/property/${AE.slug}`, "/uae/search?location=Dubai", "/uae"]) {
+      const html = await (await request.get(path)).text();
+      expect(html, path).not.toContain("500000009");
+    }
+    await page.goto(`/property/${PH.slug}`);
+    const card = page.locator("#inquire");
+    await expect(card.getByRole("button", { name: /Show number \+63 999 ••• ••••/ })).toBeVisible();
+    await card.getByRole("button", { name: /Show number/ }).click();
+    await expect(card.getByRole("link", { name: "Call +63 999 000 0001" })).toHaveAttribute("href", `tel:${MOBILE}`);
+    // Recorded once as a call lead, even if revealed again
+    await page.reload();
+    await page.locator("#inquire").getByRole("button", { name: /Show number/ }).click();
+    await expect(page.locator("#inquire").getByRole("link", { name: /Call \+63/ })).toBeVisible();
+    const calls = await sql<{ n: number }>(`SELECT count(*)::int AS n FROM "Lead" WHERE channel = 'CALL' AND "agentId" = 'a_agent'`);
+    expect(calls[0].n).toBe(1);
+  });
+
+  test("numbers can't be harvested in bulk through the reveal or chat links", async ({ request }) => {
+    const [{ id }] = await sql<{ id: string }>(`SELECT id FROM "Property" WHERE slug = $1`, [PH.slug]);
+    const reveal = () => request.post("/api/ph/leads/call", { data: { listingId: id } });
+    for (let i = 0; i < 15; i++) expect((await reveal()).status()).toBe(200);
+    const over = await reveal();
+    expect(over.status()).toBe(429);
+    expect(await over.json()).not.toHaveProperty("mobile");
+
+    const chat = () => request.get(`/api/ph/leads/whatsapp?listing=${id}`, { maxRedirects: 0 });
+    for (let i = 0; i < 20; i++) expect((await chat()).status()).toBe(302);
+    const blocked = await chat();
+    expect(blocked.status()).toBe(429);
+    expect(blocked.headers().location).toBeUndefined();
+    expect(await blocked.text()).not.toContain(DIGITS);
+    // Wrong content type or unknown listing never reveals anything
+    expect((await request.post("/api/ph/leads/call", { data: "listingId=x", headers: { "content-type": "application/x-www-form-urlencoded" } })).status()).toBe(415);
   });
 });
 

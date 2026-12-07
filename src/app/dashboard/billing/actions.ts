@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { BOT_BLOCKED, blockedAsBot } from "@/lib/server/bot-check";
 import { PLANS } from "@/lib/plans";
 import { getSession } from "@/lib/server/agent-session";
 import {
@@ -50,6 +51,7 @@ export async function startCheckout(_: BillingState, form: FormData): Promise<Bi
   if (eff.source === "paid") return { error: "You already have a paid plan. Use Manage billing to change it." };
   const limit = await rateLimit(`billing:checkout:${me.agent.id}`, 10, 60 * 60_000);
   if (!limit.ok) return { error: "Too many attempts. Please wait a few minutes." };
+  if (await blockedAsBot("checkout")) return { error: BOT_BLOCKED };
 
   if (!(await checkoutOpen(me.country))) return { error: PAUSED };
 

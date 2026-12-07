@@ -13,7 +13,7 @@ import { PhMap } from "@/components/ph/ph-map";
 import { PropertyGallery } from "@/components/ph/property-gallery";
 import { UaeMortgageCalculator } from "@/components/uae/mortgage-calculator";
 import { currencyOf, formatArea, formatBedrooms, formatListingPrice, formatMoney, formatPricePerArea, formatTurnover } from "@/lib/ph/format";
-import { LISTINGS, TITLE_TYPE_LABEL, agentOf, type NearbyPlace, type PhListing } from "@/lib/ph/listings";
+import { LISTINGS, TITLE_TYPE_LABEL, agentOf, publicAgent, withoutContact, type NearbyPlace, type PhListing } from "@/lib/ph/listings";
 import { marketOf } from "@/lib/markets";
 import { RememberMarket } from "@/components/market-nav";
 import { SAMPLE_DATA } from "@/lib/ph/preview";
@@ -218,7 +218,7 @@ export default async function PropertyPage(props: PageProps<"/property/[slug]">)
                   })}
                 </ul>}
                 <div className="h-80 md:h-auto md:min-h-80">
-                  <PhMap listings={[l]} focus />
+                  <PhMap listings={[withoutContact(l)]} focus />
                 </div>
               </div>
               {l.nearby.length > 0 && <p className="mt-3 text-xs text-ink-soft">Distances are approximate, in a straight line.</p>}
@@ -240,7 +240,7 @@ export default async function PropertyPage(props: PageProps<"/property/[slug]">)
           </div>
 
           <aside className="lg:sticky lg:top-[88px] lg:self-start">
-            <ContactCard agent={agent} listingId={l.id} listingTitle={l.title} country={l.country} />
+            <ContactCard agent={publicAgent(agent)} listingId={l.id} listingTitle={l.title} country={l.country} />
           </aside>
         </div>
 

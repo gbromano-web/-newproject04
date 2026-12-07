@@ -1,6 +1,7 @@
 "use server";
 
 import { headers } from "next/headers";
+import { BOT_BLOCKED, blockedAsBot } from "@/lib/server/bot-check";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createHash } from "node:crypto";
@@ -38,6 +39,7 @@ export async function signIn(_: FormState, form: FormData): Promise<FormState> {
   const email = field(form, "email").trim().toLowerCase();
   const password = field(form, "password", 200);
   if (!EMAIL.test(email) || !password.trim()) return { error: "Enter your email and password.", email };
+  if (await blockedAsBot("signin")) return { error: BOT_BLOCKED, email };
 
   // Per visitor, every attempt counts (30 per 15 minutes leaves room for an office on one connection).
   // Per email, only failures count: a correct password clears them, so a real agent is never locked out
@@ -87,6 +89,7 @@ export async function sendReset(_: FormState, form: FormData): Promise<FormState
   if (SAMPLE_DATA) return { error: "Agent sign-in opens when real listings go live." };
   const email = field(form, "email").trim().toLowerCase();
   if (!EMAIL.test(email)) return { error: "Enter a valid email address.", email };
+  if (await blockedAsBot("password_reset")) return { error: BOT_BLOCKED, email };
   const { ok } = await limited("reset", email, 3);
   const done = { ok: "If that email belongs to an agent account, a link to set a new password is on its way. It works once, for one hour." };
   if (!ok) return done; // do not reveal limits per email

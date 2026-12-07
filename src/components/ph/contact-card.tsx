@@ -5,7 +5,7 @@ import Link from "next/link";
 import { PhoneInput } from "@/components/phone-input";
 import { BadgeCheck, CheckCircle2, Clock, Languages, MessageCircle, Phone } from "lucide-react";
 import { WhatsAppIcon } from "@/components/icons";
-import type { PhAgent } from "@/lib/ph/listings";
+import type { PublicAgent } from "@/lib/ph/listings";
 import { marketOf, type CountryCode } from "@/lib/markets";
 import { DEMO, leadHref, offClass, offProps, PREVIEW_CONTACT_NOTE } from "@/lib/ph/preview";
 import { COMPUTATION_EVENT, type ComputationRequest } from "./amortization-calculator";
@@ -16,18 +16,31 @@ const LICENSE_LABEL = {
   UAE_BROKER: "Registered real estate broker",
 } as const;
 
-/** +63 917 000 0101, +971 50 000 0101; anything else as stored */
-const prettyPhone = (n: string) =>
-  n.replace(/^\+63(\d{3})(\d{3})(\d{4})$/, "+63 $1 $2 $3").replace(/^\+971(\d{2})(\d{3})(\d{4})$/, "+971 $1 $2 $3");
 
 /**
  * Sticky agent card: Viber (primary in the Philippines; not offered in the UAE),
  * WhatsApp, call, and an inquiry form. When the buyer presses "Request sample
  * computation" in the calculator, the form switches to a computation request.
  */
-export function ContactCard({ agent, listingId, listingTitle, country }: { agent: PhAgent; listingId: string; listingTitle: string; country?: CountryCode }) {
+export function ContactCard({ agent, listingId, listingTitle, country }: { agent: PublicAgent; listingId: string; listingTitle: string; country?: CountryCode }) {
   const market = marketOf(country);
   const [computation, setComputation] = useState<ComputationRequest | null>(null);
+  // The number isn't in the page (scrapers): fetched when the visitor asks
+  const [phone, setPhone] = useState<{ mobile: string; display: string } | null>(null);
+  const [phoneState, setPhoneState] = useState<"idle" | "loading" | "error">("idle");
+  const [phoneError, setPhoneError] = useState("");
+  async function revealNumber() {
+    setPhoneState("loading");
+    const res = await fetch("/api/ph/leads/call", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ listingId }) }).catch(() => null);
+    const body = await res?.json().catch(() => null);
+    if (res?.ok && body?.mobile) {
+      setPhone(body);
+      setPhoneState("idle");
+      return;
+    }
+    setPhoneError(body?.error ?? "The number could not be loaded. Check your connection and try again.");
+    setPhoneState("error");
+  }
   const [message, setMessage] = useState(`Hi ${agent.name.split(" ")[0]}, I'm interested in "${listingTitle}". Is it still available?`);
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
   const [error, setError] = useState("");
@@ -93,9 +106,22 @@ export function ContactCard({ agent, listingId, listingTitle, country }: { agent
           <WhatsAppIcon className="size-4" /> WhatsApp
         </a>
       </div>
-      <a href={DEMO ? undefined : `tel:${agent.mobile}`} className={`mt-2 flex h-11 items-center justify-center gap-2 rounded-full text-sm font-semibold text-sea-900 ring-1 ring-line transition hover:bg-mist${offClass}`} {...offProps}>
-        <Phone className="size-4" /> Call {prettyPhone(agent.mobile)}
-      </a>
+      {phone ? (
+        <a href={`tel:${phone.mobile}`} className="mt-2 flex h-11 items-center justify-center gap-2 rounded-full text-sm font-semibold text-sea-900 ring-1 ring-line transition hover:bg-mist">
+          <Phone className="size-4" /> Call {phone.display}
+        </a>
+      ) : (
+        <button
+          type="button"
+          onClick={DEMO ? undefined : revealNumber}
+          disabled={phoneState === "loading"}
+          className={`mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-full text-sm font-semibold text-sea-900 ring-1 ring-line transition hover:bg-mist disabled:opacity-60${offClass}`}
+          {...offProps}
+        >
+          <Phone className="size-4" /> Show number <span className="font-normal text-ink-soft">{agent.phoneHint}</span>
+        </button>
+      )}
+      {phoneState === "error" && <p role="alert" className="mt-1 text-center text-xs text-coral-600">{phoneError}</p>}
 
       {DEMO && <p className="mt-2 text-center text-xs text-ink-soft">{PREVIEW_CONTACT_NOTE}.</p>}
 
