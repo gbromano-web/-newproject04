@@ -917,7 +917,7 @@ Every path to the data, and what limits it:
 | Path | Access | Limited by |
 | --- | --- | --- |
 | Public Supabase API (the publishable key, anyone on the internet) | **None** | RLS on every table with no policies, grants revoked (`prisma/sql/supabase-security.sql`). Check: Supabase → Advisors shows only "RLS enabled, no policy" notices |
-| The website | Its own tables, only the operations its code uses | **`gsp_app`** (`prisma/sql/app-role.sql`, live as `13_least_privilege_app_role`): no schema changes, no TRUNCATE, no unused tables, five columns of `auth.users` (never password hashes), nothing in storage, cron or vault. **Until the switch below is done, the site still connects as `postgres`.** |
+| The website | Its own tables, only the operations its code uses | **`gsp_app`** (`prisma/sql/app-role.sql`, live as `13_least_privilege_app_role` and `14_applicant_accounts_view`; checked 7 Dec 2026 by running the site's reads and writes as `gsp_app` in a rolled-back transaction): no schema changes, no TRUNCATE, no unused tables, agent applications only through `private.applicant_accounts`, a five-column view of `auth.users` (never password hashes), nothing in storage, cron or vault. **Until the switch below is done, the site still connects as `postgres`.** |
 | People in the Supabase dashboard | Everything | Supabase organisation membership. Keep it to the owner; turn on MFA; give anyone else the *Read-only* or *Developer* role, never *Owner* |
 | AI assistants with a Supabase connector (e.g. Claude) | Everything the connector's account can do (today: `postgres`) | Your connector settings: set Supabase tools to **ask before each use**, and use the connector's read-only mode for routine questions; disconnect it when not needed |
 | AI assistants with a Vercel connector | Can read environment variables, including the database password | Same: ask-before-use, and remove the unused master secrets (5.1, DEPLOY-GATE item 2) |
@@ -934,7 +934,7 @@ Every path to the data, and what limits it:
 **Rollback:** delete `DATABASE_URL` in Vercel and redeploy (the site goes back to `POSTGRES_URL`), then `ALTER ROLE gsp_app NOLOGIN;`.
 **If a new feature needs a table or operation:** add the grant to `prisma/sql/app-role.sql` and apply it in the same release; a missing grant shows as `permission denied for table …` in the logs.
 
-**Audit trail** (`prisma/sql/audit-logging.sql`): pgaudit logs schema changes, permission changes and writes made through the `postgres` account, which is what people in the dashboard and connected AI tools use. After the switch, set it to `all` so their reads are logged too. Supabase → Logs → Postgres, search `AUDIT:` (kept 1 day on Free, 7 days on Pro).
+**Audit trail** (`prisma/sql/audit-logging.sql`, live as `15_audit_logging` since 7 Dec 2026): pgaudit logs schema changes, permission changes and writes made through the `postgres` account, which is what people in the dashboard and connected AI tools use. After the switch, set it to `all` so their reads are logged too. Supabase → Logs → Postgres, search `AUDIT:` (kept 1 day on Free, 7 days on Pro).
 
 ## 8. Log events
 

@@ -6,8 +6,10 @@ import { adminEmails } from "./email";
 /**
  * Agent applications for the admin screen (/admin/agents). Admins are the
  * signed-in users whose email is in ADMIN_EMAILS. Applications live in Supabase
- * Auth (auth.users.raw_user_meta_data.application, written at sign-up); the
- * site reads them through its own database connection, never a service key.
+ * Auth (auth.users.raw_user_meta_data.application, written at sign-up). The site
+ * reads them through private.applicant_accounts, a view with only five columns
+ * of auth.users (prisma/sql/app-role.sql): its database account can't read
+ * auth.users itself, so never password hashes or tokens.
  */
 
 export const isAdminEmail = (email: string | null | undefined) => !!email && adminEmails().includes(email.toLowerCase());
@@ -28,7 +30,7 @@ export async function pendingApplicants(): Promise<Applicant[]> {
             CASE WHEN u.raw_user_meta_data->'application'->>'licenseType' = 'REAL_ESTATE_SALESPERSON'
                  THEN EXISTS (SELECT 1 FROM "Agent" b WHERE b."prcLicenseNumber" = u.raw_user_meta_data->'application'->>'supervisingBrokerPrc'
                                 AND b.verification = 'VERIFIED') END AS "supervisorApproved"
-       FROM auth.users u
+       FROM private.applicant_accounts u
       WHERE u.raw_user_meta_data ? 'application'
         AND NOT EXISTS (SELECT 1 FROM "Agent" a WHERE a."userId" = u.id::text)
         AND NOT EXISTS (SELECT 1 FROM "ApplicationDecision" d WHERE d."userId" = u.id::text)
@@ -49,7 +51,7 @@ export async function approveApplicant(userId: string, adminEmail: string): Prom
     `SELECT u.email_confirmed_at IS NOT NULL AS confirmed, u.email, u.raw_user_meta_data->'application' AS a,
             EXISTS (SELECT 1 FROM "ApplicationDecision" d WHERE d."userId" = u.id::text) AS decided,
             EXISTS (SELECT 1 FROM "Agent" x WHERE x."userId" = u.id::text) AS agent
-       FROM auth.users u WHERE u.id::text = $1`,
+       FROM private.applicant_accounts u WHERE u.id::text = $1`,
     [userId],
   );
   const f = found[0];
@@ -60,7 +62,7 @@ export async function approveApplicant(userId: string, adminEmail: string): Prom
     await client.query("BEGIN");
     const { rows } = await client.query<{ id: string }>(
       `WITH app AS (
-         SELECT id::text AS uid, email, raw_user_meta_data->'application' AS a FROM auth.users WHERE id::text = $1
+         SELECT id::text AS uid, email, raw_user_meta_data->'application' AS a FROM private.applicant_accounts WHERE id::text = $1
        ), usr AS (
          INSERT INTO "User" (id, email, name, role, "updatedAt")
          SELECT uid, email, a->>'fullName', 'AGENT', now() FROM app
@@ -107,7 +109,7 @@ export async function rejectApplicant(userId: string, adminEmail: string, reason
   const pool = db()!;
   const { rows } = await pool.query<{ email: string; name: string }>(
     `WITH app AS (
-       SELECT u.id::text AS uid, u.email, u.raw_user_meta_data->'application'->>'fullName' AS name FROM auth.users u
+       SELECT u.id::text AS uid, u.email, u.raw_user_meta_data->'application'->>'fullName' AS name FROM private.applicant_accounts u
         WHERE u.id::text = $1 AND u.raw_user_meta_data ? 'application'
           AND NOT EXISTS (SELECT 1 FROM "Agent" a WHERE a."userId" = u.id::text)
      ), ins AS (
