@@ -516,6 +516,26 @@ Supabase's own emails (confirm sign-up, invite, password reset) go through **Sup
 4. Supabase → Authentication → Emails → SMTP Settings → *Enable custom SMTP*: host `smtp.resend.com`, port `465`, username `resend`, password = a Resend API key, sender `hello@gosearchproperty.com`, name `Go Search Property`. Then set the templates in section 4 if not done.
 5. Test: sign up with a spare address → the confirmation email arrives; you get `application_alert`; approve → the agent gets `agent_approved`.
 
+### 3.22 Bots, scrapers and AI agents
+What the site does in code:
+- **Agents' numbers are never in a page.** Listing, search and home pages carry only a hint (`+63 917 ••• ••••`, `publicAgent()` / `withoutContact()` in `src/lib/ph/listings.ts`). "Show number" asks `POST /api/ph/leads/call`: 15 reveals per visitor per 10 minutes, BotID-checked, and the first reveal per visitor and listing every 30 minutes is a `CALL` lead. Viber and WhatsApp redirects (which also carry the number) are capped at 20 per visitor per 10 minutes (`lead.chat_rate_limited`). A test fails if a number ever appears in page HTML again.
+- **Vercel BotID** (invisible check, no puzzle) on sign-in, sign-up, password reset, inquiries, number reveal and checkout (`src/instrumentation-client.ts`, `src/lib/server/bot-check.ts`). Only active on Vercel. `BOTID_MODE`:
+  - unset or `log` (default): verdicts logged as `bot.checked` (human) and `bot.detected`, nothing blocked;
+  - `enforce`: requests classified as bots get "We couldn't verify your browser…".
+  Run a week on `log`, check `bot.detected` isn't flagging real people (it needs "Automatically expose System Environment Variables" on, which is Vercel's default), then set `BOTID_MODE=enforce` and redeploy. A BotID outage never blocks anyone. Visitors with JavaScript off can't use the protected forms in `enforce` mode.
+- **robots.txt** turns away AI training crawlers (`AI_TRAINING_CRAWLERS` in `src/app/robots.ts`: GPTBot, ClaudeBot, CCBot, Google-Extended, Bytespider, meta-externalagent and others). AI search and assistant fetchers (OAI-SearchBot, ChatGPT-User, PerplexityBot, Claude-User) follow the normal rules, since they link back to listings. robots.txt is a request; the firewall enforces it.
+- Existing: rate limits, honeypots and the signed form timer (3.3, 3.5, 3.7). The site has no AI chat or AI features, so there is no prompt-injection surface; review that before adding any.
+
+**Vercel Firewall (owner, once; Vercel → newproject04 → Firewall):**
+1. **Custom rule first: "Machine endpoints" → Bypass**, when Request Path starts with `/api/stripe/webhook`, `/api/cron/` or `/api/health`. Stripe, Vercel Cron and uptime monitors aren't browsers; without this, bot rules can block them.
+2. **Bot Management → AI Bots:** AI Crawlers = **Deny**, AI Assistants = **Allow**.
+3. **Bot Management → Bot Protection:** **Log** for a few days, then **Challenge**. Verified search engines (Google, Bing) pass.
+4. **Bot Management → BotID:** Basic is on by default; Deep Analysis (paid, Pro) catches headless browsers driven by AI agents better.
+5. **Custom rule "Form flood" → Rate limit**, if your plan includes rate-limit rules: Request Method = POST and Path starts with `/agent/` or `/api/ph/leads`, 30 requests per 60 s per IP → Deny for 10 minutes.
+6. **Under attack:** Firewall → *Attack Challenge Mode* challenges every visitor until you turn it off.
+7. Publish, then check: `curl -s -o /dev/null -w "%{http_code}" -X POST https://gosearchproperty.com/api/stripe/webhook` still answers 503/400 (not a challenge page), and Logs show `billing.reconciled` the next morning.
+CLI equivalent: `vercel firewall managed-rulesets update ai-bots --group ai-crawlers --action deny --yes`, `... --group ai-assistants --action off --yes`, `vercel firewall managed-rulesets update bot-protection --action log --yes`, then `vercel firewall publish`.
+
 ## 4. Configuration
 
 | Variable | Where | Purpose |
@@ -531,6 +551,7 @@ Supabase's own emails (confirm sign-up, invite, password reset) go through **Sup
 | `SIGNUP_MIN_SECONDS` | optional | Minimum time to fill in the sign-up form (default 3) |
 | `LEADS_LOG_ONLY` | demo servers only | Log inquiries without a database. Never set in production |
 | `RESEND_API_KEY`, `EMAIL_FROM` | Vercel (email, 3.21) | Resend key (Sensitive) and the From address on the verified domain |
+| `BOTID_MODE` | Vercel | `log` (default) or `enforce` (3.22) |
 | `ADMIN_EMAILS` | Vercel | Who may open `/admin/agents` and gets new-application emails (comma-separated) |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `LIVE_PAYMENTS_APPROVED`, `CRON_SECRET`, `STRIPE_AUTOMATIC_TAX` | Vercel (payments, 3.19) | See 3.19 |
 
@@ -907,6 +928,7 @@ Search Vercel logs for these:
 | Sign-up | `signup.submitted`, `signup.honeypot`, `signup.rate_limited`, `signup.unavailable`, `signup.failed`, `signup.audit_failed` |
 | SEO | `sitemap.listings_failed` |
 | Home pages | `home.latest_failed` (the cached listings block could not load; it retries within a minute) |
+| Bots | `bot.checked`, `bot.detected` (with `enforced`), `bot.check_failed`, `lead.chat_rate_limited`, `lead.reveal_rate_limited` |
 | Email | `email.sent`, `email.failed` (check the Resend dashboard), `email.skipped` (no key set) |
 | Admin | `admin.agent_approved`, `admin.agent_rejected` |
 | Billing | `billing.live_blocked` (live key without approval), `billing.control_unreadable` (kill-switch table missing: checkout closed), `billing.refunded`, `billing.dispute_opened` (act in Stripe), `billing.dispute_closed`, `billing.reconciled`, `billing.reconcile_failed`, `billing.checkout_started`, `billing.checkout_failed`, `billing.portal_failed`, `billing.synced`, `billing.payment_failed`, `billing.webhook_bad_signature` (repeated = someone probing, or the wrong secret in Vercel), `billing.webhook_failed` (Stripe will retry), `billing.subscription_unmatched`, `billing.schema_missing` (migration 4 not applied) |
@@ -916,7 +938,7 @@ Search Vercel logs for these:
 ## 9. Tests
 
 **Commands:**
-- `npm run test:e2e`: everything, 95 tests, about 6 minutes including the build.
+- `npm run test:e2e`: everything, 97 tests, about 6 minutes including the build.
 - `npm run test:auth`: the account-related subset.
 - `AUTH_TEST_SKIP_BUILD=1 npm run test:e2e`: rerun without rebuilding.
 

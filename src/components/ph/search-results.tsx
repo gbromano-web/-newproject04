@@ -5,7 +5,7 @@ import { MobileMapToggle } from "@/components/ph/mobile-map-toggle";
 import { PhListingCard } from "@/components/ph/ph-listing-card";
 import { PhMap } from "@/components/ph/ph-map";
 import { searchHeading, toQuery, type SearchFilters, type SortKey } from "@/lib/ph/search";
-import type { PhListing } from "@/lib/ph/listings";
+import { withoutContact, type PhListing } from "@/lib/ph/listings";
 import { marketOf } from "@/lib/markets";
 
 const SORTS: [SortKey, string][] = [
@@ -59,11 +59,11 @@ export function SearchResultsView({ f, results }: { f: SearchFilters; results: P
 
         <aside className="hidden lg:block" aria-label="Map">
           <div className="sticky top-[84px] h-[calc(100vh-108px)]">
-            <PhMap listings={results} country={m.code} />
+            <PhMap listings={results.map(withoutContact)} country={m.code} />
           </div>
         </aside>
       </div>
-      <MobileMapToggle listings={results} country={m.code} />
+      <MobileMapToggle listings={results.map(withoutContact)} country={m.code} />
     </div>
   );
 }

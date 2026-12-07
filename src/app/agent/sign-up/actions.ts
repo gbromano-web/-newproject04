@@ -1,6 +1,7 @@
 "use server";
 
 import { createHash } from "node:crypto";
+import { BOT_BLOCKED, blockedAsBot } from "@/lib/server/bot-check";
 import { headers } from "next/headers";
 import { after } from "next/server";
 import { SAMPLE_DATA } from "@/lib/ph/preview";
@@ -64,6 +65,7 @@ export async function signUp(_: SignUpState, form: FormData): Promise<SignUpStat
     log("info", "signup.honeypot", { ipHash: ip });
     return { ok: sent(email) }; // look successful so the bot learns nothing
   }
+  if (await blockedAsBot("signup")) return { error: BOT_BLOCKED, values };
   const token = checkFormToken("signup", String(form.get("t") ?? ""), minSeconds() * 1000, MAX_FORM_AGE_MS);
   if (token === "fast") return fail("That was quick. Please check your details and press Create account again.");
   if (token === "expired" || token === "invalid") return fail("This form has expired. Reload the page and try again.");

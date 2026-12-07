@@ -1,5 +1,6 @@
 import { NextResponse, after } from "next/server";
 import { getListingById } from "@/lib/server/listings-repo";
+import { BOT_BLOCKED, blockedAsBot } from "@/lib/server/bot-check";
 import { SAMPLE_DATA } from "@/lib/ph/preview";
 import { saveLead } from "@/lib/server/leads";
 import { leadAlert } from "@/lib/server/notices";
@@ -59,6 +60,8 @@ export async function POST(req: Request) {
       log("warn", "lead.rate_limited", { requestId: rid, ipHash: ip });
       return error(rid, 429, "Too many inquiries. Please wait a few minutes and try again.", { "retry-after": String(limit.retryAfter) });
     }
+
+    if (await blockedAsBot("inquiry")) return error(rid, 403, BOT_BLOCKED);
 
     let body: Record<string, unknown>;
     try {
