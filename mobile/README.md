@@ -1,7 +1,9 @@
 # Go Search Property: mobile app (iOS and Android)
 
-Expo (SDK 58) app for buyers: search both countries, listing details with photos,
-saved homes (kept on the phone), inquiries, "Show number", WhatsApp and Viber.
+Expo (SDK 58) app for buyers and agents.
+
+- **Buyers:** search both countries, listing details with photos, saved homes (kept on the phone), inquiries, "Show number", WhatsApp and Viber.
+- **Agents ("For agents" tab):** sign in, the Leads CRM (stages, Viewing as Agent / Team lead / Admin, hidden contacts with recorded reveal, notes, history, call / WhatsApp / email the buyer) and a push alert for every new lead.
 It reads the website's public API (`/api/v1/listings`) and sends leads to the same
 endpoints as the website, so every lead lands in the agent's Leads CRM.
 
@@ -9,7 +11,8 @@ endpoints as the website, so every lead lands in the agent's Leads CRM.
 | --- | --- |
 | Bundle id / package | `com.gosearchproperty.app` |
 | API | `EXPO_PUBLIC_API_URL` (default `https://gosearchproperty.com`) |
-| Code | `src/app` (screens, Expo Router), `src/lib` (API, formats, storage), `src/components` |
+| Code | `src/app` (screens, Expo Router), `src/lib` (API, agent sign-in `agent-api.ts`, push `push.ts`, formats, storage), `src/components` |
+| Agent session | Tokens in the phone's secure storage (Keychain / Keystore); the password is never stored |
 
 ## Run it
 

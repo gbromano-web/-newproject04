@@ -1,6 +1,8 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
+import { after } from "next/server";
 import { db } from "./db";
+import { notifyNewLead } from "./push";
 
 export interface NewLead {
   channel: "VIBER" | "WHATSAPP" | "INQUIRY" | "SAMPLE_COMPUTATION" | "CALL";
@@ -49,5 +51,11 @@ export async function saveLead(l: NewLead): Promise<{ stored: boolean; id?: stri
       l.userAgent?.slice(0, 300) ?? null, l.ipHash, l.consentAt ?? null,
     ],
   );
+  // Push alert to the agent's phones once the response has gone (never delays or fails the lead)
+  try {
+    after(() => notifyNewLead(id));
+  } catch {
+    // Outside a request (scripts): no alert
+  }
   return { stored: true, id };
 }
