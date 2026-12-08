@@ -553,6 +553,16 @@ Rules in `src/lib/crm.ts` (shared) and `src/lib/server/crm.ts` (who sees what, e
 - **Customer data requests** (`/admin/data-requests`, admins): log see / correct / erase / stop-contacting requests by email; due in 15 days (overdue shows red). "Erase their details" (type ERASE) blanks name, email, mobile, message, computation, income and browser on every lead with that email and closes the request; the lead and its history stay as anonymous counts. Correct / see / stop requests are done by hand, then closed with what was done. Check the person's identity (reply to the email on the lead) first.
 - The site makes no ISO or certification claims; the "Our promise" box states the practices only.
 
+### 3.24 Mobile app (`mobile/`, iOS and Android)
+Expo (SDK 58) app for buyers, one codebase for both phones. Bundle id / package `com.gosearchproperty.app`. Details: `mobile/README.md`, store answers `mobile/STORE.md`.
+- **Data:** reads `GET /api/v1/listings?country=PH|AE&location=&type=&sort=` and `GET /api/v1/listings/<slug>` (`src/lib/server/mobile-api.ts`): live listings only, agents' numbers never included, 120 requests a minute per visitor (`api.rate_limited`), cached 60 s at the edge, readable from any origin (public data, no cookies).
+- **Leads:** the app uses the website's own endpoints, so every lead lands in the Leads CRM: inquiries `POST /api/ph/leads`, "Show number" `POST /api/ph/leads/call`, WhatsApp/Viber via `/api/ph/leads/whatsapp|viber?listing=<id>`.
+- **Saved homes and country** stay on the phone (AsyncStorage), like the website.
+- **API changes:** add fields freely; never rename or remove one while older app versions are installed.
+- ⚠️ **BotID:** phone apps can't pass Vercel BotID. While `BOTID_MODE` is `log` (now) nothing changes. **Before switching to `enforce`**, app inquiries and number reveals need another check (Apple App Attest / Google Play Integrity, planned with stage 2); otherwise the app's "Send inquiry" and "Show number" stop working.
+- **Builds (owner):** Expo account → `npx eas-cli@latest build --platform all --profile production` → `eas submit`. CI checks types, lint and that both phone bundles compile (`mobile` job).
+- **Stage 2 (next):** agent sign-in (Supabase Auth with the publishable key), the Leads CRM on the phone, push notifications for new leads.
+
 ## 4. Configuration
 
 | Variable | Where | Purpose |
@@ -989,6 +999,7 @@ Search Vercel logs for these:
 | Bots | `bot.checked`, `bot.detected` (with `enforced`), `bot.check_failed`, `lead.chat_rate_limited`, `lead.reveal_rate_limited` |
 | Email | `email.sent`, `email.failed` (check the Resend dashboard), `email.skipped` (no key set) |
 | Admin | `admin.agent_approved`, `admin.agent_rejected` |
+| Mobile API | `api.rate_limited`, `api.listings_failed`, `api.listing_failed` |
 | Leads CRM | `crm.action_failed` (a CRM change errored; the user saw "That didn't save"). Reveals, exports, complaints and data requests are in AuditLog: `lead.contact_revealed`, `lead.exported`, `lead.complaint_opened`, `lead.complaint_resolved`, `data_request.received`, `data_request.closed` |
 | Billing | `billing.live_blocked` (live key without approval), `billing.control_unreadable` (kill-switch table missing: checkout closed), `billing.refunded`, `billing.dispute_opened` (act in Stripe), `billing.dispute_closed`, `billing.reconciled`, `billing.reconcile_failed`, `billing.checkout_started`, `billing.checkout_failed`, `billing.portal_failed`, `billing.synced`, `billing.payment_failed`, `billing.webhook_bad_signature` (repeated = someone probing, or the wrong secret in Vercel), `billing.webhook_failed` (Stripe will retry), `billing.subscription_unmatched`, `billing.schema_missing` (migration 4 not applied) |
 
