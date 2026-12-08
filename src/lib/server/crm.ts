@@ -1,6 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { REPLIED_STAGES, RATABLE_STAGES, maskEmail, maskPhone, stageOf, type StageId } from "@/lib/crm";
+import { REPLIED_STAGES, RATABLE_STAGES, maskEmail, maskPhone, stageOf, statusesOf, type StageId } from "@/lib/crm";
 import type { Session } from "./agent-session";
 import { isAdminEmail } from "./admin";
 import { db } from "./db";
@@ -64,9 +64,6 @@ function scopeFilter(v: Viewer, scope: Scope, param: number): { sql: string; val
   return { sql: `COALESCE(l."assignedAgentId", l."agentId") = $${param}`, value: v.agentId ?? "" };
 }
 
-/** Status values a stage filter matches (old rows used two retired stages). */
-const statusesFor = (stage: StageId) =>
-  stage === "MEETING" ? ["MEETING", "SITE_VIEWING_SCHEDULED"] : stage === "OFFER" ? ["OFFER", "RESERVED"] : [stage];
 
 export type LeadRow = {
   id: string;
@@ -122,8 +119,10 @@ export async function listLeads(v: Viewer, o: { scope: Scope; stage?: StageId; q
   const listParams = [...params];
   let listWhere = base;
   if (o.stage) {
-    listParams.push(statusesFor(o.stage));
+    listParams.push(statusesOf(o.stage));
     listWhere += ` AND l.status::text = ANY($${listParams.length}::text[])`;
+  } else {
+    listWhere += ` AND l.status <> 'SPAM'`; // "All" leaves spam out; the Spam link shows it
   }
   const order = o.sort === "created" ? `l."createdAt" DESC` : `l."lastActivityAt" DESC`;
   const [counts, rows] = await Promise.all([
@@ -135,7 +134,7 @@ export async function listLeads(v: Viewer, o: { scope: Scope; stage?: StageId; q
   for (const c of counts.rows) {
     const s = stageOf(c.status);
     byStage[s] = (byStage[s] ?? 0) + c.n;
-    total += c.n;
+    if (s !== "SPAM") total += c.n;
   }
   return { rows: rows.rows.map((r) => present(v, r)), byStage, total };
 }
@@ -253,9 +252,7 @@ export async function assign(v: Viewer, id: string, agentId: string) {
   if (!allowed) throw new CrmError("You can only assign leads to agents in your team.");
   if (a.row.responsibleId === agentId) return;
   await db()!.query(
-    `UPDATE "Lead" SET "assignedAgentId" = $2, "lastActivityAt" = now(), "updatedAt" = now(),
-            status = CASE WHEN status = 'NEW' THEN 'ASSIGNED'::"LeadStatus" ELSE status END
-      WHERE id = $1`,
+    `UPDATE "Lead" SET "assignedAgentId" = $2, "lastActivityAt" = now(), "updatedAt" = now() WHERE id = $1`,
     [id, agentId],
   );
   await event(id, v, "assigned", { from: a.row.responsibleId, to: agentId });
@@ -269,7 +266,7 @@ export async function addNote(v: Viewer, id: string, text: string) {
 
 export async function rate(v: Viewer, id: string, rating: number) {
   const a = await managed(v, id);
-  if (!RATABLE_STAGES.includes(stageOf(a.row.status))) throw new CrmError("Rate the lead once the briefing is done.");
+  if (!RATABLE_STAGES.includes(stageOf(a.row.status))) throw new CrmError("Rate the lead from the viewing on.");
   await db()!.query(`UPDATE "Lead" SET rating = $2, "ratedAt" = now(), "lastActivityAt" = now(), "updatedAt" = now() WHERE id = $1`, [id, rating]);
   await event(id, v, "rated", { rating });
 }

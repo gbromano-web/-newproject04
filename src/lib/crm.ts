@@ -7,14 +7,10 @@
  */
 
 export const STAGES = [
-  { id: "NEW", label: "New lead", dot: "bg-slate-400" },
-  { id: "ASSIGNED", label: "Assigned", dot: "bg-teal-500" },
-  { id: "UNREACHABLE", label: "Unreachable", dot: "bg-orange-500" },
-  { id: "CONTACTED", label: "Contacted / follow-up", dot: "bg-blue-500" },
-  { id: "QUALIFIED", label: "Qualified", dot: "bg-emerald-500" },
-  { id: "MEETING", label: "Meeting / viewing", dot: "bg-violet-500" },
-  { id: "BRIEFING_DONE", label: "Briefing done", dot: "bg-indigo-600" },
-  { id: "OFFER", label: "Offer / contract", dot: "bg-amber-500" },
+  { id: "NEW", label: "New", dot: "bg-slate-400" },
+  { id: "CONTACTED", label: "Contacted", dot: "bg-blue-500" },
+  { id: "MEETING", label: "Viewing", dot: "bg-violet-500" },
+  { id: "OFFER", label: "Offer", dot: "bg-amber-500" },
   { id: "WON", label: "Won", dot: "bg-green-600" },
   { id: "LOST", label: "Lost", dot: "bg-rose-500" },
   { id: "SPAM", label: "Spam", dot: "bg-zinc-400" },
@@ -22,17 +18,30 @@ export const STAGES = [
 
 export type StageId = (typeof STAGES)[number]["id"];
 export const STAGE_IDS = STAGES.map((s) => s.id) as StageId[];
+/** The pipeline shown as chips and Kanban columns; Spam is only offered in the Move menu. */
+export const PIPELINE = STAGES.filter((s) => s.id !== "SPAM");
 export const isStage = (v: unknown): v is StageId => typeof v === "string" && (STAGE_IDS as string[]).includes(v);
 
-/** Older rows used two stages that no longer exist on their own. */
-export const stageOf = (status: string): StageId =>
-  status === "SITE_VIEWING_SCHEDULED" ? "MEETING" : status === "RESERVED" ? "OFFER" : isStage(status) ? status : "NEW";
+/**
+ * Stages that were retired (older rows, and the 11-stage version of Dec 2026) show as the nearest one.
+ * statusesOf() is the reverse, for filtering.
+ */
+const LEGACY: Record<string, StageId> = {
+  ASSIGNED: "NEW",
+  UNREACHABLE: "CONTACTED",
+  QUALIFIED: "CONTACTED",
+  SITE_VIEWING_SCHEDULED: "MEETING",
+  BRIEFING_DONE: "MEETING",
+  RESERVED: "OFFER",
+};
+export const stageOf = (status: string): StageId => LEGACY[status] ?? (isStage(status) ? status : "NEW");
+export const statusesOf = (stage: StageId) => [stage, ...Object.keys(LEGACY).filter((k) => LEGACY[k] === stage)];
 export const stageLabel = (status: string) => STAGES.find((s) => s.id === stageOf(status))!.label;
 
 /** Stages that mean the buyer has heard back: moving a lead here records the first reply. */
-export const REPLIED_STAGES: StageId[] = ["CONTACTED", "QUALIFIED", "MEETING", "BRIEFING_DONE", "OFFER", "WON"];
-/** A rating (1-5) is asked for once the briefing is done. */
-export const RATABLE_STAGES: StageId[] = ["BRIEFING_DONE", "OFFER", "WON", "LOST"];
+export const REPLIED_STAGES: StageId[] = ["CONTACTED", "MEETING", "OFFER", "WON"];
+/** A rating (1-5) is asked for from the viewing on. */
+export const RATABLE_STAGES: StageId[] = ["MEETING", "OFFER", "WON", "LOST"];
 
 export const CHANNEL_LABEL: Record<string, string> = {
   INQUIRY: "Inquiry form",
