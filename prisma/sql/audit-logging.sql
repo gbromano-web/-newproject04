@@ -4,7 +4,8 @@
 -- in "AuditLog", so its routine queries are not logged here.
 -- Logs: Supabase → Logs → Postgres (kept 1 day on Free, 7 days on Pro); search "AUDIT:".
 -- Re-run safe. Rollback: ALTER ROLE postgres RESET pgaudit.log; DROP EXTENSION pgaudit;
-CREATE EXTENSION IF NOT EXISTS pgaudit;
+-- In the extensions schema, not public: its event-trigger functions must not be callable over the Data API (live: 18_pgaudit_to_extensions_schema)
+CREATE EXTENSION IF NOT EXISTS pgaudit WITH SCHEMA extensions;
 -- While the site still connects as postgres: schema and permission changes, and every write
 ALTER ROLE postgres SET pgaudit.log TO 'ddl, role, write';
 ALTER ROLE gsp_app SET pgaudit.log TO 'none';
