@@ -45,6 +45,9 @@ export const authServer = {
   /** Emails the site sent through the Resend stand-in. */
   emails: async (): Promise<{ from: string; to: string[]; subject: string; text: string; reply_to?: string; tags: { name: string; value: string }[] }[]> =>
     (await fetch(`${AUTH}/__emails`)).json(),
+  /** Push messages the site sent through the Expo push stand-in. */
+  pushes: async (): Promise<{ to: string; title: string; body: string; data: Record<string, string> }[]> =>
+    (await fetch(`${AUTH}/__push`)).json(),
   /** The Stripe stand-in: API calls the site made, Checkout sessions and subscriptions. */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the stand-in returns Stripe's loose JSON
   stripe: async (): Promise<{ calls: { method: string; path: string; body: Record<string, any>; idempotencyKey: string | null }[]; sessions: Record<string, any>[]; subscriptions: Record<string, any>[] }> =>

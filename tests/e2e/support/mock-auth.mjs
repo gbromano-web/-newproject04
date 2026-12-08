@@ -34,6 +34,7 @@ function reset() {
   objects = new Map(); // storage key -> { data: Buffer, type, owner }
   // Prices outlive a reset, as in Stripe (the site keeps their ids in memory)
   emails = [];
+  pushes = [];
   stripe = { n: stripe?.n ?? 0, customers: new Map(), prices: stripe?.prices ?? [], sessions: new Map(), subscriptions: new Map(), charges: new Map(), calls: [] };
   users = seedUsers();
   links = seedLinks();
@@ -42,7 +43,7 @@ function reset() {
   log = [];
   mode = "normal";
 }
-let stripe, emails;
+let stripe, emails, pushes;
 reset();
 
 /** Stripe sends form-encoded bodies with bracket keys (metadata[agentId]=...): turn them into nested objects. */
@@ -151,6 +152,15 @@ const server = http.createServer((req, res) => {
         const removed = (data.prefixes ?? []).filter((k) => k.split("/")[0] === owner && objects.delete(k));
         return send(200, removed.map((name) => ({ name })));
       }
+    }
+
+    // ── Expo push stand-in: POST /--/api/v2/push/send ─────────────────────
+    // Tokens containing "Gone" answer DeviceNotRegistered, like an uninstalled app.
+    if (url.pathname === "/__push") return send(200, pushes);
+    if (url.pathname === "/--/api/v2/push/send" && req.method === "POST") {
+      const list = Array.isArray(data) ? data : [data];
+      pushes.push(...list.map((m) => ({ ...m, at: Date.now() })));
+      return send(200, { data: list.map((m) => (String(m.to).includes("Gone") ? { status: "error", message: "not registered", details: { error: "DeviceNotRegistered" } } : { status: "ok", id: `tk_${pushes.length}` })) });
     }
 
     // ── Resend stand-in: POST /emails ──────────────────────────────────────

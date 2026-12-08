@@ -434,6 +434,7 @@ model Agent {
   @@index([verification])
   @@unique([uaeRegulator, uaeBrokerNumber])
   @@index([supervisingBrokerId])
+  pushTokens  DevicePushToken[]
 }
 
 // ═══ Properties ══════════════════════════════════════════════════════════════
@@ -831,4 +832,17 @@ model DataRequest {
   closedAt   DateTime?
   closedBy   String?
   resolution String?
+}
+
+/// Phones an agent signed in on with the mobile app (push alerts for new leads). Migration 9_device_push_tokens.
+model DevicePushToken {
+  id         String   @id
+  token      String   @unique
+  agentId    String
+  platform   String
+  createdAt  DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+  agent      Agent    @relation(fields: [agentId], references: [id], onDelete: Cascade)
+
+  @@index([agentId])
 }

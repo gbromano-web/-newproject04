@@ -72,6 +72,11 @@ export const getSession = cache(async (): Promise<Session | null> => {
   if (!sb) return null;
   const { data, error } = await sb.auth.getUser();
   if (error || !data.user) return null;
+  return sessionFor(data.user);
+});
+
+/** The agent profile (if any) linked to a verified Supabase user. Shared by cookie and app-token sign-in. */
+export async function sessionFor(user: { id: string; email?: string; user_metadata?: unknown }): Promise<Session> {
   const pool = db();
   let agent: SessionAgent | null = null;
   if (pool) {
@@ -83,9 +88,9 @@ export const getSession = cache(async (): Promise<Session | null> => {
          FROM "Agent" a
          LEFT JOIN "Agency" ag ON ag.id = a."agencyId"
         WHERE a."userId" = $1`,
-      [data.user.id],
+      [user.id],
     );
     agent = rows[0] ?? null;
   }
-  return { userId: data.user.id, email: data.user.email ?? "", agent, application: agent ? null : applicationOf(data.user.user_metadata) };
-});
+  return { userId: user.id, email: user.email ?? "", agent, application: agent ? null : applicationOf(user.user_metadata) };
+}
