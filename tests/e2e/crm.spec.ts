@@ -34,13 +34,15 @@ test.describe("Leads CRM", () => {
     await signIn(page, ACCOUNTS.agent.email, ACCOUNTS.agent.password);
     await page.getByRole("link", { name: "Open Leads CRM" }).click();
     await expect(page.getByRole("heading", { name: "Leads", level: 1 })).toBeVisible();
-    await expect(page.getByRole("region", { name: "Our promise" })).toContainText("within 24 hours");
+    await expect(page.getByLabel("Our promise")).toContainText("within 24 hours");
+    // Five columns, the simplified list
+    await expect(page.getByRole("columnheader")).toHaveText(["Lead", "Stage", "Responsible", "Reply by", "Last activity"]);
     await expect(page.getByText("Viewing as")).toHaveCount(0); // one role only
 
     const row = leadRow(page, "Lito Bautista");
     await expect(row).toContainText("lito@example.com");
     await expect(row).toContainText("Late — reply now");
-    await expect(row).toContainText("No consent recorded");
+    await expect(row).toContainText("Test 2BR condo in BGC · Inquiry form");
     await expect(page.getByText("Tess Villar")).toHaveCount(0);
     await expect(page.getByText("Rania Aziz")).toHaveCount(0);
 
@@ -61,7 +63,7 @@ test.describe("Leads CRM", () => {
     await row.getByRole("combobox").selectOption("CONTACTED");
     await row.getByRole("button", { name: "Move" }).click();
     await expect(leadRow(page, "Lito Bautista")).toContainText("Replied");
-    await expect(page.getByRole("link", { name: /Contacted \/ follow-up 1/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: /^Contacted 1$/ })).toBeVisible();
 
     const [lead] = await sql<{ status: string; firstReplyAt: Date | null }>(`SELECT status::text, "firstReplyAt" FROM "Lead" WHERE id = 'crm_late'`);
     expect(lead.status).toBe("CONTACTED");
@@ -71,15 +73,16 @@ test.describe("Leads CRM", () => {
     expect(events[0].actor).toBe("a_agent");
 
     await page.getByRole("link", { name: "Kanban" }).click();
-    await expect(page.getByRole("region", { name: "Contacted / follow-up" })).toContainText("Lito Bautista");
-    await expect(page.getByRole("region", { name: "New lead" })).not.toContainText("Lito Bautista");
+    await expect(page.getByRole("region", { name: "Contacted" })).toContainText("Lito Bautista");
+    await expect(page.getByRole("region", { name: "New" })).not.toContainText("Lito Bautista");
+    await expect(page.getByRole("region")).toHaveCount(6); // New, Contacted, Viewing, Offer, Won, Lost
 
     await page.getByRole("link", { name: "Lito Bautista" }).click();
     await page.getByRole("textbox", { name: "Add a note" }).fill("Called, sending the price list");
     await page.getByRole("button", { name: "Add note" }).click();
     await expect(page.getByRole("status")).toHaveText("Note added.");
     await expect(page.getByRole("region", { name: "History" })).toContainText("Note: Called, sending the price list");
-    await expect(page.getByRole("region", { name: "History" })).toContainText("Stage: New lead → Contacted / follow-up");
+    await expect(page.getByRole("region", { name: "History" })).toContainText("Stage: New → Contacted");
   });
 
   test("a broker team lead sees the agency's leads with contacts hidden, reveals (recorded), reassigns and exports", async ({ page }) => {
@@ -109,7 +112,7 @@ test.describe("Leads CRM", () => {
     await page.getByRole("button", { name: "Assign" }).click();
     await expect(page.getByRole("status")).toHaveText("Lead reassigned.");
     const [lead] = await sql<{ assignedAgentId: string; status: string }>(`SELECT "assignedAgentId", status::text FROM "Lead" WHERE id = 'crm_team'`);
-    expect(lead).toEqual({ assignedAgentId: "a_agent", status: "ASSIGNED" });
+    expect(lead).toEqual({ assignedAgentId: "a_agent", status: "NEW" });
 
     const csv = await page.request.get("/dashboard/leads/export?scope=team");
     expect(csv.status()).toBe(200);
@@ -138,12 +141,16 @@ test.describe("Leads CRM", () => {
     await expect(leadRow(page, "Tess Villar")).toBeVisible();
     await leadRow(page, "Rania Aziz").getByRole("link", { name: "Rania Aziz" }).click();
 
-    await expect(page.getByText("Available once the briefing is done.")).toBeVisible();
-    await page.getByRole("combobox", { name: "Stage" }).selectOption("BRIEFING_DONE");
+    await page.locator("summary").click();
+    await expect(page.getByText("Available from the viewing on.")).toBeVisible();
+    await page.getByRole("combobox", { name: "Stage" }).selectOption("MEETING");
     await page.getByRole("button", { name: "Move" }).click();
+    await expect(page.getByRole("combobox", { name: "Rating", includeHidden: true })).toBeAttached(); // reloaded at Viewing
+    await page.locator("summary").click();
     await page.getByRole("combobox", { name: "Rating" }).selectOption("4");
     await page.getByRole("button", { name: "Save" }).click();
     await expect(page.getByRole("status")).toHaveText("Rating saved.");
+    await page.locator("summary").click();
 
     await page.getByRole("textbox", { name: "Complaint" }).fill("Nobody called me back");
     await page.getByRole("button", { name: "Record complaint" }).click();

@@ -27,7 +27,7 @@ function describe(e: LeadEventRow) {
     case "replied": return "First reply to the buyer";
     case "assigned": return "Reassigned";
     case "note": return `Note: ${d.text}`;
-    case "rated": return `Rated ${d.rating}/5 after the briefing`;
+    case "rated": return `Rated ${d.rating}/5`;
     case "complaint_opened": return `Complaint: ${d.note}`;
     case "complaint_resolved": return `Complaint closed: ${d.resolution}`;
     case "contact_revealed": return "Contact details viewed";
@@ -120,69 +120,77 @@ async function Lead({ params, searchParams }: { params: Promise<{ id: string }>;
               </select>
               <button className={btn}>Move</button>
             </form>
-            {!l.firstReplyAt && (
+            {!l.firstReplyAt ? (
               <form action={replied} className="mt-3">
                 <Hidden id={l.id} back={back} />
                 <button className="text-sm font-semibold text-sea-900 underline">I&apos;ve replied to the buyer</button>
                 {deadline.kind === "due" && <span className="ml-2 text-xs text-ink-soft">{deadline.hoursLeft} h left to reply</span>}
               </form>
-            )}
-            {l.firstReplyAt && <p className="mt-3 text-xs text-ink-soft">First reply {when(l.firstReplyAt)}</p>}
-          </section>
-
-          {l.canAssign && (
-            <section className={box} aria-labelledby="assign-h">
-              <h2 id="assign-h" className="font-bold text-sea-950">Responsible agent</h2>
-              <form action={reassign} className="mt-3 flex gap-2">
-                <Hidden id={l.id} back={back} />
-                <select name="agentId" defaultValue={l.responsibleId} aria-label="Responsible agent" className="min-w-0 flex-1 rounded-full border border-line bg-white px-3 py-1.5 text-sm">
-                  {l.assignable.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-                </select>
-                <button className={btn}>Assign</button>
-              </form>
-            </section>
-          )}
-
-          <section className={box} aria-labelledby="rate-h">
-            <h2 id="rate-h" className="font-bold text-sea-950">Rating after briefing</h2>
-            {RATABLE_STAGES.includes(stage) ? (
-              <form action={rating} className="mt-3 flex gap-2">
-                <Hidden id={l.id} back={back} />
-                <select name="rating" defaultValue={l.rating ?? ""} aria-label="Rating" className="min-w-0 flex-1 rounded-full border border-line bg-white px-3 py-1.5 text-sm">
-                  <option value="" disabled>Choose 1–5</option>
-                  {[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{n} — {["", "Poor", "Fair", "Good", "Very good", "Excellent"][n]}</option>)}
-                </select>
-                <button className={btn}>Save</button>
-              </form>
             ) : (
-              <p className="mt-2 text-sm text-ink-soft">Available once the briefing is done.</p>
+              <p className="mt-3 text-xs text-ink-soft">First reply {when(l.firstReplyAt)}</p>
             )}
-            {l.rating && <p className="mt-2 text-xs text-ink-soft">Rated {l.rating}/5{l.ratedAt ? ` on ${when(l.ratedAt)}` : ""}</p>}
+
+            {l.canAssign && (
+              <form action={reassign} className="mt-5 border-t border-line pt-4">
+                <Hidden id={l.id} back={back} />
+                <label htmlFor="agentId" className="text-sm font-semibold text-sea-950">Responsible agent</label>
+                <div className="mt-2 flex gap-2">
+                  <select id="agentId" name="agentId" defaultValue={l.responsibleId} className="min-w-0 flex-1 rounded-full border border-line bg-white px-3 py-1.5 text-sm">
+                    {l.assignable.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+                  </select>
+                  <button className={btn}>Assign</button>
+                </div>
+              </form>
+            )}
           </section>
 
-          <section className={box} aria-labelledby="complaint-h">
-            <h2 id="complaint-h" className="font-bold text-sea-950">Complaint</h2>
-            {complaintOpen ? (
-              <>
-                <p className="mt-2 text-sm text-ink">{l.complaintNote}</p>
-                <p className="mt-1 text-xs font-semibold text-rose-700">Opened {when(l.complaintAt!)} · answer within {COMPLAINT_WITHIN_WORKING_DAYS} working days</p>
-                <form action={resolve} className="mt-3 space-y-2">
-                  <Hidden id={l.id} back={back} />
-                  <textarea name="text" required maxLength={2000} rows={2} aria-label="How it was resolved" placeholder="How it was resolved" className="w-full rounded-xl border border-line px-3 py-2 text-sm" />
-                  <button className={btn}>Close complaint</button>
-                </form>
-              </>
-            ) : (
-              <>
-                {l.complaintResolvedAt && <p className="mt-2 text-xs text-ink-soft">Last complaint closed {when(l.complaintResolvedAt)}: {l.complaintResolution}</p>}
-                <form action={complaint} className="mt-3 space-y-2">
-                  <Hidden id={l.id} back={back} />
-                  <textarea name="text" required maxLength={2000} rows={2} aria-label="Complaint" placeholder="Buyer's complaint, in their words" className="w-full rounded-xl border border-line px-3 py-2 text-sm" />
-                  <button className="rounded-full px-4 py-1.5 text-sm font-semibold text-sea-900 ring-1 ring-line hover:bg-mist">Record complaint</button>
-                </form>
-              </>
-            )}
-          </section>
+          <details className={`${box} group`} open={!!complaintOpen}>
+            <summary className="cursor-pointer list-none font-bold text-sea-950 marker:hidden">
+              More <span className="font-normal text-ink-soft">· rating{l.rating ? ` ${l.rating}/5` : ""} and complaints{complaintOpen ? " (1 open)" : ""}</span>
+            </summary>
+
+            <div className="mt-4 space-y-5">
+              <div>
+                <h2 className="text-sm font-semibold text-sea-950">Rating after viewing</h2>
+                {RATABLE_STAGES.includes(stage) ? (
+                  <form action={rating} className="mt-2 flex gap-2">
+                    <Hidden id={l.id} back={back} />
+                    <select name="rating" defaultValue={l.rating ?? ""} aria-label="Rating" className="min-w-0 flex-1 rounded-full border border-line bg-white px-3 py-1.5 text-sm">
+                      <option value="" disabled>Choose 1–5</option>
+                      {[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{n} — {["", "Poor", "Fair", "Good", "Very good", "Excellent"][n]}</option>)}
+                    </select>
+                    <button className={btn}>Save</button>
+                  </form>
+                ) : (
+                  <p className="mt-1 text-sm text-ink-soft">Available from the viewing on.</p>
+                )}
+              </div>
+
+              <div>
+                <h2 className="text-sm font-semibold text-sea-950">Complaint</h2>
+                {complaintOpen ? (
+                  <>
+                    <p className="mt-1 text-sm text-ink">{l.complaintNote}</p>
+                    <p className="mt-1 text-xs font-semibold text-rose-700">Opened {when(l.complaintAt!)} · answer within {COMPLAINT_WITHIN_WORKING_DAYS} working days</p>
+                    <form action={resolve} className="mt-2 space-y-2">
+                      <Hidden id={l.id} back={back} />
+                      <textarea name="text" required maxLength={2000} rows={2} aria-label="How it was resolved" placeholder="How it was resolved" className="w-full rounded-xl border border-line px-3 py-2 text-sm" />
+                      <button className={btn}>Close complaint</button>
+                    </form>
+                  </>
+                ) : (
+                  <>
+                    {l.complaintResolvedAt && <p className="mt-1 text-xs text-ink-soft">Last complaint closed {when(l.complaintResolvedAt)}: {l.complaintResolution}</p>}
+                    <form action={complaint} className="mt-2 space-y-2">
+                      <Hidden id={l.id} back={back} />
+                      <textarea name="text" required maxLength={2000} rows={2} aria-label="Complaint" placeholder="Buyer's complaint, in their words" className="w-full rounded-xl border border-line px-3 py-2 text-sm" />
+                      <button className="rounded-full px-4 py-1.5 text-sm font-semibold text-sea-900 ring-1 ring-line hover:bg-mist">Record complaint</button>
+                    </form>
+                  </>
+                )}
+              </div>
+            </div>
+          </details>
         </div>
       </div>
     </>

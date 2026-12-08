@@ -538,7 +538,7 @@ CLI equivalent: `vercel firewall managed-rulesets update ai-bots --group ai-craw
 
 ### 3.23 Leads CRM (`/dashboard/leads`)
 Rules in `src/lib/crm.ts` (shared) and `src/lib/server/crm.ts` (who sees what, every change). Migration `8_leads_crm` (live: `16_leads_crm`).
-- **Stages:** New lead → Assigned → Unreachable → Contacted / follow-up → Qualified → Meeting / viewing → Briefing done → Offer / contract → Won / Lost / Spam. Old rows in `SITE_VIEWING_SCHEDULED` / `RESERVED` show as Meeting / Offer. The dashboard's status dropdown uses the same stages.
+- **Stages (simplified 8 Dec 2026):** New → Contacted → Viewing → Offer → Won / Lost. Spam is only in the Move menu (no chip; "All" leaves it out; a "Spam n" link appears when there is any). Rows in retired stages show as the nearest one (`LEGACY` in `src/lib/crm.ts`): Assigned → New; Unreachable, Qualified → Contacted; Site viewing, Briefing done → Viewing; Reserved → Offer. The list has 5 columns (Lead with listing and source, Stage, Responsible, Reply by, Last activity); consent, rating and complaints are on the lead page, rating and complaints under "More".
 - **Who sees what ("Viewing as"):**
   - *Agent*: leads they are responsible for (`COALESCE("assignedAgentId", "agentId")` = them), with the buyer's email and mobile in full (the buyer sent them to this agent).
   - *Team lead*: a broker sees their salespersons' leads (`supervisingBrokerId`) and, on a paid Brokerage plan (`plan = 'BROKER'`, status active/trialing/past_due), every verified agent's leads in their agency. Can reassign within the team and export.
@@ -547,7 +547,7 @@ Rules in `src/lib/crm.ts` (shared) and `src/lib/server/crm.ts` (who sees what, e
 - **Reply deadline:** form leads (Inquiry, Computation request) must get a first reply within 24 h. Moving to Contacted or later, or "I've replied", sets `firstReplyAt`. Past 24 h the list shows "Late — reply now". Chat/call leads have no deadline (the buyer is in their own app).
 - **OK to contact:** form leads need `consentAt` (the form's consent box); chats and calls were started by the buyer; spam and erased leads are No.
 - **History:** every change is a `LeadEvent` row with `actor` (agent id, or `admin:<email>`): `stage_changed`, `replied`, `assigned`, `note`, `rated`, `complaint_opened`, `complaint_resolved`, `contact_revealed`. Nothing is edited or deleted in place.
-- **Rating (1–5)** once the stage is Briefing done, Offer, Won or Lost.
+- **Rating (1–5)** from the Viewing stage on (Viewing, Offer, Won, Lost).
 - **Complaints:** recorded on the lead, answer within 5 working days, closed with the resolution (AuditLog `lead.complaint_opened` / `lead.complaint_resolved`).
 - **Export** (team lead and admin only): CSV with each lead's history, 10 per hour per person, AuditLog `lead.exported`. Cells starting `= + - @` get a leading `'` so spreadsheets don't run them as formulas (phone numbers show as `'+63…`).
 - **Customer data requests** (`/admin/data-requests`, admins): log see / correct / erase / stop-contacting requests by email; due in 15 days (overdue shows red). "Erase their details" (type ERASE) blanks name, email, mobile, message, computation, income and browser on every lead with that email and closes the request; the lead and its history stay as anonymous counts. Correct / see / stop requests are done by hand, then closed with what was done. Check the person's identity (reply to the email on the lead) first.
