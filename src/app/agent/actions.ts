@@ -11,6 +11,8 @@ import { db } from "@/lib/server/db";
 import { clearRateLimit, ipHash, log, rateLimit } from "@/lib/server/request";
 import { passwordProblem } from "@/lib/server/password-policy";
 import { safeNext } from "@/lib/server/supabase-config";
+import { isStage } from "@/lib/crm";
+import { CrmError, changeStage, viewerOf } from "@/lib/server/crm";
 
 export type FormState = { error?: string; ok?: string; email?: string };
 
@@ -119,30 +121,19 @@ export async function setPassword(_: FormState, form: FormData): Promise<FormSta
   redirect("/dashboard");
 }
 
-const LEAD_STATUSES = ["NEW", "CONTACTED", "SITE_VIEWING_SCHEDULED", "RESERVED", "WON", "LOST", "SPAM"] as const;
-
-/** An agent moves one of their own leads along. Other agents' leads are never touched. */
+/** An agent moves one of their own leads along (same rules and history as the Leads CRM). */
 export async function setLeadStatus(form: FormData) {
   const session = await getSession();
-  if (!session?.agent) return;
+  if (!session?.agent || !db()) return;
   const leadId = field(form, "leadId", 64);
   const status = field(form, "status", 32);
-  if (!leadId || !(LEAD_STATUSES as readonly string[]).includes(status)) return;
-  const pool = db();
-  if (!pool) return;
-  const { rows } = await pool.query(
-    `WITH old AS (SELECT id, status FROM "Lead" WHERE id = $1 AND "agentId" = $2 FOR UPDATE)
-     UPDATE "Lead" l SET status = $3::"LeadStatus", "updatedAt" = now()
-       FROM old WHERE l.id = old.id AND old.status <> $3::"LeadStatus"
-     RETURNING old.status::text AS before`,
-    [leadId, session.agent.id, status],
-  );
-  if (rows[0]) {
-    await pool.query(
-      `INSERT INTO "AuditLog" (id, "actorUserId", action, "entityType", "entityId", before, after, "ipHash", "createdAt")
-       VALUES (gen_random_uuid()::text, $1, 'lead.status_changed', 'Lead', $2, $3, $4, $5, now())`,
-      [session.userId, leadId, { status: rows[0].before }, { status }, await visitor()],
-    );
+  if (!leadId || !isStage(status)) return;
+  const v = await viewerOf(session);
+  if (!v) return;
+  try {
+    await changeStage(v, leadId, status);
+  } catch (e) {
+    if (!(e instanceof CrmError)) throw e;
   }
   revalidatePath("/dashboard");
 }

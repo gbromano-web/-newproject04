@@ -70,7 +70,7 @@ export async function agentDashboard(agentId: string): Promise<AgentDashboardDat
               ld."createdAt", p.title AS "listingTitle", p.slug AS "listingSlug"
          FROM "Lead" ld
          LEFT JOIN "Property" p ON p.id = ld."propertyId"
-        WHERE ld."agentId" = $1 AND ld.status <> 'SPAM'
+        WHERE COALESCE(ld."assignedAgentId", ld."agentId") = $1 AND ld.status <> 'SPAM'
         ORDER BY ld."createdAt" DESC
         LIMIT 50`,
       [agentId],

@@ -31,7 +31,8 @@ GRANT SELECT                         ON "Agency", "Amenity", "Location", "Nearby
 GRANT SELECT, INSERT, UPDATE         ON "Agent", "Lead", "Property", "User" TO gsp_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON "PropertyMedia", "RateLimit" TO gsp_app;
 GRANT SELECT, INSERT, DELETE         ON "StripeEvent" TO gsp_app;
-GRANT SELECT, INSERT                 ON "ApplicationDecision" TO gsp_app;
+GRANT SELECT, INSERT                 ON "ApplicationDecision", "LeadEvent" TO gsp_app;
+GRANT SELECT, INSERT, UPDATE         ON "DataRequest" TO gsp_app; -- Leads CRM (16_leads_crm): no deletes, a request is closed
 GRANT INSERT                         ON "AuditLog", "PriceChange" TO gsp_app;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO gsp_app;
 

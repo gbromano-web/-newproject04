@@ -536,6 +536,23 @@ What the site does in code:
 7. Publish, then check: `curl -s -o /dev/null -w "%{http_code}" -X POST https://gosearchproperty.com/api/stripe/webhook` still answers 503/400 (not a challenge page), and Logs show `billing.reconciled` the next morning.
 CLI equivalent: `vercel firewall managed-rulesets update ai-bots --group ai-crawlers --action deny --yes`, `... --group ai-assistants --action off --yes`, `vercel firewall managed-rulesets update bot-protection --action log --yes`, then `vercel firewall publish`.
 
+### 3.23 Leads CRM (`/dashboard/leads`)
+Rules in `src/lib/crm.ts` (shared) and `src/lib/server/crm.ts` (who sees what, every change). Migration `8_leads_crm` (live: `16_leads_crm`).
+- **Stages:** New lead → Assigned → Unreachable → Contacted / follow-up → Qualified → Meeting / viewing → Briefing done → Offer / contract → Won / Lost / Spam. Old rows in `SITE_VIEWING_SCHEDULED` / `RESERVED` show as Meeting / Offer. The dashboard's status dropdown uses the same stages.
+- **Who sees what ("Viewing as"):**
+  - *Agent*: leads they are responsible for (`COALESCE("assignedAgentId", "agentId")` = them), with the buyer's email and mobile in full (the buyer sent them to this agent).
+  - *Team lead*: a broker sees their salespersons' leads (`supervisingBrokerId`) and, on a paid Brokerage plan (`plan = 'BROKER'`, status active/trialing/past_due), every verified agent's leads in their agency. Can reassign within the team and export.
+  - *Admin* (`ADMIN_EMAILS`): every lead; can reassign to any verified agent, export, and handle data requests.
+  - Anyone looking at **someone else's** lead sees `t•••@example.com` / `+63917 ••• ••77`. "Show contact details" shows them for 10 minutes and records `contact_revealed` in the lead's history plus `lead.contact_revealed` in AuditLog.
+- **Reply deadline:** form leads (Inquiry, Computation request) must get a first reply within 24 h. Moving to Contacted or later, or "I've replied", sets `firstReplyAt`. Past 24 h the list shows "Late — reply now". Chat/call leads have no deadline (the buyer is in their own app).
+- **OK to contact:** form leads need `consentAt` (the form's consent box); chats and calls were started by the buyer; spam and erased leads are No.
+- **History:** every change is a `LeadEvent` row with `actor` (agent id, or `admin:<email>`): `stage_changed`, `replied`, `assigned`, `note`, `rated`, `complaint_opened`, `complaint_resolved`, `contact_revealed`. Nothing is edited or deleted in place.
+- **Rating (1–5)** once the stage is Briefing done, Offer, Won or Lost.
+- **Complaints:** recorded on the lead, answer within 5 working days, closed with the resolution (AuditLog `lead.complaint_opened` / `lead.complaint_resolved`).
+- **Export** (team lead and admin only): CSV with each lead's history, 10 per hour per person, AuditLog `lead.exported`. Cells starting `= + - @` get a leading `'` so spreadsheets don't run them as formulas (phone numbers show as `'+63…`).
+- **Customer data requests** (`/admin/data-requests`, admins): log see / correct / erase / stop-contacting requests by email; due in 15 days (overdue shows red). "Erase their details" (type ERASE) blanks name, email, mobile, message, computation, income and browser on every lead with that email and closes the request; the lead and its history stay as anonymous counts. Correct / see / stop requests are done by hand, then closed with what was done. Check the person's identity (reply to the email on the lead) first.
+- The site makes no ISO or certification claims; the "Our promise" box states the practices only.
+
 ## 4. Configuration
 
 | Variable | Where | Purpose |
@@ -958,6 +975,7 @@ Search Vercel logs for these:
 | Bots | `bot.checked`, `bot.detected` (with `enforced`), `bot.check_failed`, `lead.chat_rate_limited`, `lead.reveal_rate_limited` |
 | Email | `email.sent`, `email.failed` (check the Resend dashboard), `email.skipped` (no key set) |
 | Admin | `admin.agent_approved`, `admin.agent_rejected` |
+| Leads CRM | `crm.action_failed` (a CRM change errored; the user saw "That didn't save"). Reveals, exports, complaints and data requests are in AuditLog: `lead.contact_revealed`, `lead.exported`, `lead.complaint_opened`, `lead.complaint_resolved`, `data_request.received`, `data_request.closed` |
 | Billing | `billing.live_blocked` (live key without approval), `billing.control_unreadable` (kill-switch table missing: checkout closed), `billing.refunded`, `billing.dispute_opened` (act in Stripe), `billing.dispute_closed`, `billing.reconciled`, `billing.reconcile_failed`, `billing.checkout_started`, `billing.checkout_failed`, `billing.portal_failed`, `billing.synced`, `billing.payment_failed`, `billing.webhook_bad_signature` (repeated = someone probing, or the wrong secret in Vercel), `billing.webhook_failed` (Stripe will retry), `billing.subscription_unmatched`, `billing.schema_missing` (migration 4 not applied) |
 
 ---
