@@ -896,7 +896,7 @@ SELECT pg_get_constraintdef(oid) LIKE '%UAE_BROKER%' FROM pg_constraint WHERE co
 
 ### 7.7 Test agent accounts
 
-**Removed 7 Dec 2026** with the SQL below, before launch: the live database now holds no accounts, agents, listings or leads, only reference data (137 locations, 21 amenities, the payment switches) and the audit log. Keep this section for the next time test accounts are needed.
+**Removed 7 Dec 2026, and again 8 Dec 2026** (`test_ph_broker`, `test_ae_broker`, re-created for testing on 8 Dec) with the SQL below, before launch: the live database now holds no accounts, agents, listings or leads, only reference data (137 locations, 21 amenities, the payment switches) and the audit log. Keep this section for the next time test accounts are needed.
 
 Four test logins existed on the live site (created 3 Nov 2026). They were marked as test accounts:
 - Their agent ids start with `test_`.
@@ -953,7 +953,7 @@ Every path to the data, and what limits it:
 **Rollback:** delete `DATABASE_URL` in Vercel and redeploy (the site goes back to `POSTGRES_URL`), then `ALTER ROLE gsp_app NOLOGIN;`.
 **If a new feature needs a table or operation:** add the grant to `prisma/sql/app-role.sql` and apply it in the same release; a missing grant shows as `permission denied for table …` in the logs.
 
-**Audit trail** (`prisma/sql/audit-logging.sql`, live as `15_audit_logging` since 7 Dec 2026): pgaudit logs schema changes, permission changes and writes made through the `postgres` account, which is what people in the dashboard and connected AI tools use. After the switch, set it to `all` so their reads are logged too. Supabase → Logs → Postgres, search `AUDIT:` (kept 1 day on Free, 7 days on Pro).
+**Audit trail** (`prisma/sql/audit-logging.sql`, live as `15_audit_logging` since 7 Dec 2026; the extension lives in the `extensions` schema since 8 Dec, `18_pgaudit_to_extensions_schema`, so none of its functions are reachable through the Data API): pgaudit logs schema changes, permission changes and writes made through the `postgres` account, which is what people in the dashboard and connected AI tools use. After the switch, set it to `all` so their reads are logged too. Supabase → Logs → Postgres, search `AUDIT:` (kept 1 day on Free, 7 days on Pro).
 
 ## 8. Log events
 
