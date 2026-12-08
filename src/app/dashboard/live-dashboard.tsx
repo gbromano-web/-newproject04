@@ -10,6 +10,7 @@ import { decisionFor, isAdminEmail } from "@/lib/server/admin";
 import { OVER_LIMIT_GRACE_DAYS, effectivePlan, liveListingCount } from "@/lib/server/billing";
 import { countryOfLicence as marketOfLicence } from "@/lib/server/listing-editor";
 import { setLeadStatus, signOut } from "../agent/actions";
+import { STAGES, stageOf } from "@/lib/crm";
 
 type Icon = React.ComponentType<{ className?: string }>;
 const CHANNELS: Record<string, { label: string; icon: Icon; chip: string }> = {
@@ -22,10 +23,6 @@ const CHANNELS: Record<string, { label: string; icon: Icon; chip: string }> = {
   SMS: { label: "SMS", icon: MessageCircle, chip: "bg-mist text-ink-soft" },
 };
 
-const LEAD_STATUS: [string, string][] = [
-  ["NEW", "New"], ["CONTACTED", "Contacted"], ["SITE_VIEWING_SCHEDULED", "Site viewing"], ["RESERVED", "Reserved"],
-  ["WON", "Closed"], ["LOST", "Lost"], ["SPAM", "Spam"],
-];
 
 const LISTING_STATUS: Record<string, string> = {
   DRAFT: "Draft", PENDING_REVIEW: "In review", ACTIVE: "Live", PAUSED: "Paused", EXPIRED: "Expired", REJECTED: "Rejected", SOLD: "Sold", RENTED: "Rented",
@@ -53,7 +50,7 @@ export async function LiveDashboard() {
   const admin = isAdminEmail(session.email);
   if (!session.agent && admin) {
     return (
-      <Shell title="Admin" action={<div className="flex flex-wrap gap-2"><Link href="/admin/agents" className="rounded-full bg-sea-900 px-4 py-2 text-sm font-semibold text-white hover:bg-sea-800">Review agent applications</Link><SignOut /></div>}>
+      <Shell title="Admin" action={<div className="flex flex-wrap gap-2"><Link href="/admin/agents" className="rounded-full bg-sea-900 px-4 py-2 text-sm font-semibold text-white hover:bg-sea-800">Review agent applications</Link><Link href="/dashboard/leads" className="rounded-full px-4 py-2 text-sm font-semibold text-sea-900 ring-1 ring-line hover:bg-white">All leads</Link><Link href="/admin/data-requests" className="rounded-full px-4 py-2 text-sm font-semibold text-sea-900 ring-1 ring-line hover:bg-white">Data requests</Link><SignOut /></div>}>
         You are signed in as {session.email}, an admin.
       </Shell>
     );
@@ -155,7 +152,10 @@ export async function LiveDashboard() {
         </div>
 
         <section className="rounded-2xl bg-white p-6 ring-1 ring-line">
-          <h2 className="text-lg font-bold text-sea-950">Inquiries</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-lg font-bold text-sea-950">Inquiries</h2>
+            <Link href="/dashboard/leads" className="rounded-full bg-sea-900 px-4 py-1.5 text-sm font-semibold text-white hover:bg-sea-800">Open Leads CRM</Link>
+          </div>
           <p className="mt-1 text-xs text-ink-soft">Buyers shared these details with you only. Use them to reply about this property, and keep them private (Data Privacy Act).</p>
           {data.leads.length === 0 ? (
             <p className="mt-4 text-sm text-ink-soft">No inquiries yet. They appear here as soon as a buyer sends one.</p>
@@ -184,8 +184,8 @@ export async function LiveDashboard() {
                     </div>
                     <form action={setLeadStatus} className="flex items-center gap-2">
                       <input type="hidden" name="leadId" value={lead.id} />
-                      <select name="status" defaultValue={lead.status} aria-label="Lead status" className="rounded-full border border-line bg-white px-3 py-1.5 text-xs font-semibold text-ink">
-                        {LEAD_STATUS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                      <select name="status" defaultValue={stageOf(lead.status)} aria-label="Lead status" className="rounded-full border border-line bg-white px-3 py-1.5 text-xs font-semibold text-ink">
+                        {STAGES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
                       </select>
                       <button className="rounded-full bg-sea-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-sea-800">Save</button>
                     </form>

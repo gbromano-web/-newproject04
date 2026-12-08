@@ -162,9 +162,15 @@ enum LeadChannel {
 
 enum LeadStatus {
   NEW
-  CONTACTED
-  SITE_VIEWING_SCHEDULED
-  RESERVED // reservation fee paid
+  ASSIGNED
+  UNREACHABLE
+  CONTACTED // contacted / follow-up
+  QUALIFIED
+  MEETING // meeting / viewing
+  BRIEFING_DONE
+  OFFER // offer / contract
+  SITE_VIEWING_SCHEDULED // legacy: shown as MEETING
+  RESERVED // legacy: shown as OFFER
   WON
   LOST
   SPAM
@@ -674,6 +680,16 @@ model Lead {
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
+  // CRM (/dashboard/leads)
+  assignedAgentId     String? // responsible agent; null = the listing's agent
+  lastActivityAt      DateTime  @default(now())
+  rating              Int? // 1-5, after the briefing
+  ratedAt             DateTime?
+  complaintAt         DateTime?
+  complaintNote       String?
+  complaintResolvedAt DateTime?
+  complaintResolution String?
+
   events LeadEvent[]
 
   @@index([agentId, status, createdAt])
@@ -686,8 +702,9 @@ model LeadEvent {
   id        String   @id @default(cuid())
   leadId    String
   lead      Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
-  type      String // "status_changed" | "note" | "site_viewing_scheduled" | "computation_sent"
+  type      String // "stage_changed" | "assigned" | "note" | "replied" | "rated" | "contact_revealed" | "complaint_opened" | "complaint_resolved"
   data      Json?
+  actor     String? // agent id, "admin:<email>" or "system"
   createdAt DateTime @default(now())
 
   @@index([leadId, createdAt])
@@ -800,4 +817,18 @@ model ApplicationDecision {
   reason    String
   decidedBy String
   decidedAt DateTime @default(now())
+}
+
+/// Customer data requests (access, correction, erasure, objection). Admin only; migration 8_leads_crm.
+model DataRequest {
+  id         String    @id
+  kind       String
+  email      String
+  note       String?
+  status     String    @default("OPEN")
+  receivedAt DateTime  @default(now())
+  dueAt      DateTime
+  closedAt   DateTime?
+  closedBy   String?
+  resolution String?
 }
