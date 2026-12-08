@@ -913,6 +913,18 @@ Four test logins existed on the live site (created 3 Nov 2026). They were marked
 
 The logins and password were given to the owner directly and are not stored in this repository.
 
+**Current test setup (since 8 Dec 2026, for trying the Leads CRM and admin screens):**
+- `ph-admin@gmail.com`: admin (in `ADMIN_EMAILS`) and agent `test_ph_admin`, a verified PH broker on the Brokerage plan (set by hand, no Stripe) in agency `test_agency` ("TEST Realty").
+- `test_ph_sales` ("TEST Sam Cruz"): a salesperson under that broker, **no login**, so the Team lead view has someone else's leads.
+- `test_listing_bgc`: a DRAFT listing (never public) and 8 leads `test_lead_1`–`8`, all named "TEST …", with `example.com` emails and `+63999…` numbers.
+- Password: none is stored; the owner sets it (SQL below). Before launch, run the removal SQL and take `ph-admin@gmail.com` out of `ADMIN_EMAILS` unless it stays the real admin.
+
+Set or change a test login's password (Supabase SQL editor; never paste it in chat):
+```sql
+UPDATE auth.users SET encrypted_password = extensions.crypt('<password>', extensions.gen_salt('bf')), updated_at = now()
+ WHERE email = 'ph-admin@gmail.com';
+```
+
 **Rules for test listings:**
 - A test listing **goes live on the public site**.
 - Give it a title starting with "TEST".
@@ -927,6 +939,8 @@ DELETE FROM "Agent" WHERE id LIKE 'test\_%' AND "supervisingBrokerId" IS NOT NUL
 DELETE FROM "Agent" WHERE id LIKE 'test\_%';
 DELETE FROM "User" WHERE id IN (SELECT id::text FROM auth.users WHERE raw_user_meta_data->>'test_account' = 'true');
 DELETE FROM auth.users WHERE raw_user_meta_data->>'test_account' = 'true';   -- identities and sessions cascade
+DELETE FROM "User" WHERE id LIKE 'test\_%';      -- team members created without a login
+DELETE FROM "Agency" WHERE id LIKE 'test\_%';
 COMMIT;
 ```
 
