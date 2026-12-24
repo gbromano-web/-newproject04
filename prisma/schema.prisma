@@ -435,6 +435,7 @@ model Agent {
   @@unique([uaeRegulator, uaeBrokerNumber])
   @@index([supervisingBrokerId])
   pushTokens  DevicePushToken[]
+  crmConnection CrmConnection?
 }
 
 // ═══ Properties ══════════════════════════════════════════════════════════════
@@ -530,6 +531,15 @@ model Property {
   favorites    Favorite[]
   nearby       NearbyPlace[]
 
+  // Managed in the CRM while crmConnectionId is set (playbook 3.25)
+  crmConnectionId String?
+  crmConnection   CrmConnection? @relation(fields: [crmConnectionId], references: [id], onDelete: SetNull)
+  crmListingId    String?
+  crmHash         String?
+  crmSeenAt       DateTime? @db.Timestamptz(3)
+
+  @@unique([crmConnectionId, crmListingId])
+  @@index([crmListingId])
   @@index([status, listingType, propertyType])
   @@index([locationId, status])
   @@index([price])
@@ -691,7 +701,8 @@ model Lead {
   complaintResolvedAt DateTime?
   complaintResolution String?
 
-  events LeadEvent[]
+  events      LeadEvent[]
+  crmDelivery CrmLeadDelivery?
 
   @@index([agentId, status, createdAt])
   @@index([propertyId, createdAt])
@@ -845,4 +856,37 @@ model DevicePushToken {
   agent      Agent    @relation(fields: [agentId], references: [id], onDelete: Cascade)
 
   @@index([agentId])
+}
+
+/// An agent's connection to the owner's CRM (playbook 3.25)
+model CrmConnection {
+  id            String    @id
+  agentId       String    @unique
+  agent         Agent     @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  keyEncrypted  String // AES-256-GCM with CRM_KEY_SECRET
+  keyHash       String    @unique
+  cursor        String?
+  lockedUntil   DateTime? @db.Timestamptz(3)
+  lastSyncAt    DateTime? @db.Timestamptz(3)
+  lastError     String?
+  fullStartedAt DateTime? @db.Timestamptz(3)
+  fullSyncAt    DateTime? @db.Timestamptz(3)
+  createdAt     DateTime  @default(now()) @db.Timestamptz(3)
+
+  properties Property[]
+  deliveries CrmLeadDelivery[]
+}
+
+/// Which inquiries reached the CRM
+model CrmLeadDelivery {
+  leadId        String        @id
+  lead          Lead          @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  connectionId  String
+  connection    CrmConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  attempts      Int           @default(0)
+  nextAttemptAt DateTime      @default(now()) @db.Timestamptz(3)
+  sentAt        DateTime?     @db.Timestamptz(3)
+  lastError     String?
+
+  @@index([connectionId])
 }

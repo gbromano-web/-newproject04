@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath, updateTag } from "next/cache";
 import { getSession, supabaseServer } from "@/lib/server/agent-session";
 import {
-  AGENT_STATUSES, ListingError, MAX_PHOTOS, addPhoto, countryOfLicence, createListing, isLive, listingPhotos, movePhoto, photoCount,
+  AGENT_STATUSES, ListingError, MAX_PHOTOS, addPhoto, countryOfLicence, createListing, isLive, listingPhotos, managedInCrm, movePhoto, photoCount,
   readValues, removePhotoRow, setCaption, setStatus, updateListing, validate, type AgentStatus, type EditablePhoto, type ListingValues,
 } from "@/lib/server/listing-editor";
 import { PHOTO_PROBLEM, processPhoto } from "@/lib/server/photo-processing";
@@ -37,6 +37,7 @@ async function actor() {
   };
 }
 
+const IN_CRM = "This listing is managed in your CRM. Change it there and it updates here within minutes.";
 const SIGNED_OUT = "Your session has ended. Sign in again to keep editing.";
 
 /** Home pages cache their newest listings; refresh them when a live listing changes. */
@@ -61,6 +62,7 @@ export async function saveListing(_: ListingFormState, form: FormData): Promise<
   let newId: string | null = null;
   try {
     if (id) {
+      if (await managedInCrm(a.agentId, { listingId: id })) return { error: IN_CRM, values };
       const before = await isLive(id);
       if (!(await updateListing(a, id, checked.ok))) return { error: "That listing could not be found.", values };
       refresh(id, before);
@@ -97,6 +99,7 @@ export async function changeStatus(_: { error?: string; ok?: string }, form: For
   const limit = await rateLimit(`listing:save:${a.agentId}`, 120, 60 * 60_000);
   if (!limit.ok) return { error: "Too many changes in an hour. Please wait a few minutes." };
   try {
+    if (await managedInCrm(a.agentId, { listingId: id })) return { error: IN_CRM };
     const before = await isLive(id);
     const r = await setStatus(a, id, status);
     if (r === "missing") return { error: "That listing could not be found." };
@@ -129,6 +132,7 @@ export async function uploadPhoto(form: FormData): Promise<PhotoState> {
   if (!ID.test(id) || !(file instanceof File)) return { error: "Choose a photo to upload." };
   const count = await photoCount(a.agentId, id);
   if (count === null) return { error: "That listing could not be found." };
+  if (await managedInCrm(a.agentId, { listingId: id })) return { error: IN_CRM };
   if (count >= MAX_PHOTOS) return { error: `A listing can have up to ${MAX_PHOTOS} photos. Remove one to add another.` };
   const limit = await rateLimit(`listing:photo:${a.agentId}`, 300, 60 * 60_000);
   if (!limit.ok) return { error: "Too many uploads in an hour. Please wait a few minutes." };
@@ -157,6 +161,7 @@ export async function removePhoto(photoId: string): Promise<PhotoState> {
   const a = await actor();
   if (!a) return { error: SIGNED_OUT };
   if (!ID.test(photoId)) return { error: "That photo could not be found." };
+  if (await managedInCrm(a.agentId, { photoId })) return { error: IN_CRM };
   const removed = await removePhotoRow(a, photoId);
   if (!removed) return { error: "That photo could not be found." };
   // Files outside the agent's folder (e.g. added by an admin) stay; the policy would refuse them anyway
@@ -173,6 +178,7 @@ export async function arrangePhoto(photoId: string, to: "up" | "down" | "cover")
   const a = await actor();
   if (!a) return { error: SIGNED_OUT };
   if (!ID.test(photoId) || !["up", "down", "cover"].includes(to)) return { error: "That photo could not be found." };
+  if (await managedInCrm(a.agentId, { photoId })) return { error: IN_CRM };
   const propertyId = await movePhoto(a, photoId, to);
   if (!propertyId) return { error: "That photo could not be found." };
   refresh(propertyId, await isLive(propertyId));
@@ -184,6 +190,7 @@ export async function captionPhoto(photoId: string, caption: string): Promise<Ph
   if (!a) return { error: SIGNED_OUT };
   const clean = String(caption ?? "").replace(/\s+/g, " ").trim().slice(0, 120);
   if (!ID.test(photoId) || /<|>/.test(clean)) return { error: "Captions can't contain < or >." };
+  if (await managedInCrm(a.agentId, { photoId })) return { error: IN_CRM };
   const propertyId = await setCaption(a, photoId, clean);
   if (!propertyId) return { error: "That photo could not be found." };
   refresh(propertyId, await isLive(propertyId));

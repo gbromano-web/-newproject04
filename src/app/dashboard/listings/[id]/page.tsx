@@ -54,20 +54,29 @@ async function EditListing({ params, searchParams }: PageProps<"/dashboard/listi
 
       {created && <div className="mt-4"><Message state={{ ok: "Draft created. Add photos below, then publish when you're ready." }} /></div>}
 
-      <section className="mt-6 rounded-2xl bg-white p-6 ring-1 ring-line sm:p-8" aria-labelledby="status-h">
-        <h2 id="status-h" className="mb-3 text-lg font-bold text-sea-950">Publishing</h2>
-        <StatusPanel id={listing.id} status={listing.status} rent={listing.values.listingType === "RENT"} />
-      </section>
+      {listing.inCrm ? (
+        <p className="mt-6 rounded-2xl bg-white p-6 text-sm text-ink ring-1 ring-line sm:p-8">
+          This listing is managed in your CRM. Change it there and it updates here within minutes.{" "}
+          <Link href="/dashboard/crm" className="font-semibold text-sea-900 underline">See the connection</Link>
+        </p>
+      ) : (
+        <>
+          <section className="mt-6 rounded-2xl bg-white p-6 ring-1 ring-line sm:p-8" aria-labelledby="status-h">
+            <h2 id="status-h" className="mb-3 text-lg font-bold text-sea-950">Publishing</h2>
+            <StatusPanel id={listing.id} status={listing.status} rent={listing.values.listingType === "RENT"} />
+          </section>
 
-      <section className="mt-6 rounded-2xl bg-white p-6 ring-1 ring-line sm:p-8" aria-labelledby="photos-h">
-        <h2 id="photos-h" className="mb-3 text-lg font-bold text-sea-950">Photos</h2>
-        <PhotoManager id={listing.id} initial={listing.photos} max={MAX_PHOTOS} canUpload={verified} />
-      </section>
+          <section className="mt-6 rounded-2xl bg-white p-6 ring-1 ring-line sm:p-8" aria-labelledby="photos-h">
+            <h2 id="photos-h" className="mb-3 text-lg font-bold text-sea-950">Photos</h2>
+            <PhotoManager id={listing.id} initial={listing.photos} max={MAX_PHOTOS} canUpload={verified} />
+          </section>
 
-      <section className="mt-6 rounded-2xl bg-white p-6 ring-1 ring-line sm:p-8" aria-labelledby="details-h">
-        <h2 id="details-h" className="mb-5 text-lg font-bold text-sea-950">Details and price</h2>
-        <ListingForm id={listing.id} country={country} locations={locations} values={listing.values} />
-      </section>
+          <section className="mt-6 rounded-2xl bg-white p-6 ring-1 ring-line sm:p-8" aria-labelledby="details-h">
+            <h2 id="details-h" className="mb-5 text-lg font-bold text-sea-950">Details and price</h2>
+            <ListingForm id={listing.id} country={country} locations={locations} values={listing.values} />
+          </section>
+        </>
+      )}
     </>
   );
 }

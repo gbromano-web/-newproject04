@@ -1,6 +1,7 @@
 import { NextResponse, after } from "next/server";
 import { getListingById } from "@/lib/server/listings-repo";
 import { BOT_BLOCKED, blockedAsBot } from "@/lib/server/bot-check";
+import { sendLeads } from "@/lib/server/crm/leads";
 import { SAMPLE_DATA } from "@/lib/ph/preview";
 import { saveLead } from "@/lib/server/leads";
 import { leadAlert } from "@/lib/server/notices";
@@ -108,14 +109,16 @@ export async function POST(req: Request) {
 
     // Log the event, not the person: no name, email, phone or message in logs
     log("info", "lead.created", { requestId: rid, channel, listingId: listing.id, agentId: listing.agentId, leadId: saved.id, stored: saved.stored, hasMobile: !!mobile, hasComputation: !!computation });
-    // Email the agent after the buyer has their answer (no-op until email is configured)
+    // After the buyer has their answer: to the agent's CRM, which emails the agent itself. Without a CRM, or when it is down, our own email
     if (saved.stored) {
-      after(() =>
-        leadAlert({
+      after(async () => {
+        const inCrm = await sendLeads(saved.id!).catch(() => 0);
+        if (inCrm > 0) return;
+        await leadAlert({
           agentId: listing.agentId, listingTitle: listing.title, listingSlug: listing.slug, buyerName: name, buyerEmail: email,
           buyerMobile: mobile || null, message: message || null, withComputation: !!computation,
-        }).catch(() => {}),
-      );
+        }).catch(() => {});
+      });
     }
     return NextResponse.json({ ok: true, channel, requestId: rid }, { status: 201, headers: { "cache-control": "no-store" } });
   } catch (e) {

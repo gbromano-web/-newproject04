@@ -1,6 +1,6 @@
 import path from "node:path";
 import { defineConfig, devices } from "@playwright/test";
-import { AUTH_PORT, BASE_URL, DB_PORT, SITE_PORT } from "./support/ports";
+import { AUTH_PORT, BASE_URL, CRM_PORT, DB_PORT, SITE_PORT } from "./support/ports";
 
 const root = path.resolve(__dirname, "../..");
 
@@ -40,6 +40,10 @@ const siteEnv = {
   EXPO_PUSH_URL: `http://127.0.0.1:${AUTH_PORT}/--/api/v2/push/send`,
   EMAIL_FROM: "Go Search Property <hello@test.local>",
   ADMIN_EMAILS: "admin@test.local",
+  // The CRM is a stand-in that crm.spec.ts starts itself. Point these at a real one to test both together
+  CRM_ADDRESS: process.env.AUTH_TEST_CRM_ADDRESS ?? `http://127.0.0.1:${CRM_PORT}/api/site/v1`,
+  CRM_PHOTO_PREFIX: process.env.AUTH_TEST_CRM_PHOTOS ?? "https://crm-test.supabase.co/storage/v1/object/public/photos/",
+  CRM_KEY_SECRET: Buffer.alloc(32, 7).toString("base64"),
 };
 
 export default defineConfig({

@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { AlertTriangle, BadgeCheck, Calculator, Clock, CreditCard, LogOut, Mail, MessageCircle, Pencil, Phone, Plus } from "lucide-react";
+import { AlertTriangle, BadgeCheck, Calculator, Clock, CreditCard, LogOut, Mail, MessageCircle, Pencil, Phone, Plus, RefreshCw } from "lucide-react";
 import { WhatsAppIcon } from "@/components/icons";
 import { ListingPhoto } from "@/components/ph/listing-photo";
 import { formatListingPrice } from "@/lib/ph/format";
 import { marketOf } from "@/lib/markets";
 import { getSession } from "@/lib/server/agent-session";
 import { agentDashboard } from "@/lib/server/dashboard-repo";
+import { crmEnabled } from "@/lib/server/crm/connection";
 import { decisionFor, isAdminEmail } from "@/lib/server/admin";
 import { OVER_LIMIT_GRACE_DAYS, effectivePlan, liveListingCount } from "@/lib/server/billing";
 import { countryOfLicence as marketOfLicence } from "@/lib/server/listing-editor";
@@ -126,6 +127,11 @@ export async function LiveDashboard() {
             <Link href="/dashboard/billing" className="flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-sea-900 ring-1 ring-line hover:bg-white">
               <CreditCard className="size-4" /> Plan and billing
             </Link>
+            {crmEnabled() && (
+              <Link href="/dashboard/crm" className="flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-sea-900 ring-1 ring-line hover:bg-white">
+                <RefreshCw className="size-4" /> Your CRM
+              </Link>
+            )}
             <SignOut />
           </div>
         </div>

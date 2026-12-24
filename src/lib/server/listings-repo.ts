@@ -53,7 +53,8 @@ function replyText(minutes: number | null) {
 export function photoFrom(key: string, caption: string | null, title: string): Photo {
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
   return {
-    src: `${base}/storage/v1/object/public/${BUCKET}/${key.split("/").map(encodeURIComponent).join("/")}`,
+    // Photos of listings from the CRM stay in the CRM's storage; the sync only accepts addresses there
+    src: /^https?:\/\//.test(key) ? key : `${base}/storage/v1/object/public/${BUCKET}/${key.split("/").map(encodeURIComponent).join("/")}`,
     alt: caption || title,
     photographer: "",
     profileUrl: "",
