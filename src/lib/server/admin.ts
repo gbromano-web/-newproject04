@@ -70,16 +70,16 @@ export async function approveApplicant(userId: string, adminEmail: string): Prom
          RETURNING id
        )
        INSERT INTO "Agent" (id, "userId", "licenseType", "prcLicenseNumber", "dhsudAccreditationNumber", "supervisingBrokerId",
-                            "uaeRegulator", "uaeBrokerNumber", "uaeOfficeNumber", "displayName", mobile, "viberNumber",
+                            "uaeRegulator", "uaeBrokerNumber", "uaeOfficeNumber", "falLicenseNumber", "displayName", mobile, "viberNumber",
                             "whatsappNumber", languages, verification, "verifiedAt", "updatedAt")
        SELECT gen_random_uuid()::text, app.uid, (a->>'licenseType')::"LicenseType",
               a->>'prcLicenseNumber', a->>'dhsudAccreditationNumber',
               (SELECT b.id FROM "Agent" b WHERE b."prcLicenseNumber" = a->>'supervisingBrokerPrc' AND b.verification = 'VERIFIED'),
-              a->>'uaeRegulator', a->>'uaeBrokerNumber', a->>'uaeOfficeNumber',
+              a->>'uaeRegulator', a->>'uaeBrokerNumber', a->>'uaeOfficeNumber', a->>'falLicenseNumber',
               a->>'fullName', a->>'mobile',
               CASE WHEN a->>'country' = 'PH' THEN a->>'mobile' END,
               ltrim(a->>'mobile', '+'),
-              CASE WHEN a->>'country' = 'AE' THEN ARRAY['English', 'Arabic'] ELSE ARRAY['English', 'Filipino'] END,
+              CASE WHEN a->>'country' IN ('AE', 'SA') THEN ARRAY['English', 'Arabic'] ELSE ARRAY['English', 'Filipino'] END,
               'VERIFIED', now(), now()
          FROM app JOIN usr ON usr.id = app.uid
        RETURNING id`,

@@ -51,7 +51,7 @@ export function SearchResultsView({ f, results }: { f: SearchFilters; results: P
             <div className="mt-10 flex flex-col items-center rounded-3xl bg-mist px-6 py-16 text-center">
               <SearchX className="size-8 text-sea-700" />
               <p className="mt-4 text-lg font-semibold text-sea-950">No homes match all of these filters</p>
-              <p className="mt-1 max-w-sm text-sm text-ink-soft">Try a wider price range, another property type, or {m.code === "AE" ? "the whole emirate instead of the community" : "the province instead of the city"}.</p>
+              <p className="mt-1 max-w-sm text-sm text-ink-soft">Try a wider price range, another property type, or {m.code === "AE" ? "the whole emirate instead of the community" : m.code === "SA" ? "the whole city instead of the district" : "the province instead of the city"}.</p>
               <Link href={m.search} className="mt-6 rounded-full bg-sea-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-sea-800">Clear filters</Link>
             </div>
           )}

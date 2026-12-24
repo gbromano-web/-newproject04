@@ -12,7 +12,7 @@ import { SaveButton } from "./saved";
 function StatusTag({ l }: { l: PhListing }) {
   const m = marketOf(l.country);
   if (l.listingType === "PRE_SELLING")
-    return <span className="rounded-full bg-sea-900/85 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur">{m.listingTypeLabel.PRE_SELLING}, {m.code === "AE" ? "handover" : "turnover"} {formatTurnover(l.turnoverQuarter, l.turnoverYear)}</span>;
+    return <span className="rounded-full bg-sea-900/85 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur">{m.listingTypeLabel.PRE_SELLING}, {m.code !== "PH" ? "handover" : "turnover"} {formatTurnover(l.turnoverQuarter, l.turnoverYear)}</span>;
   if (l.listingType === "FORECLOSED")
     return <span className="rounded-full bg-coral-600/90 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur">Foreclosed by {l.foreclosingInstitution}</span>;
   return <span className="rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-sea-900 backdrop-blur">{m.listingTypeLabel[l.listingType]}</span>;
@@ -54,7 +54,7 @@ export function PhListingCard({ l, priority = false }: { l: PhListing; priority?
           {l.bedrooms != null && <li className="flex items-center gap-1"><BedDouble className="size-3.5" />{formatBedrooms(l.bedrooms)}</li>}
           {l.bathrooms != null && <li className="flex items-center gap-1"><Bath className="size-3.5" />{l.bathrooms}</li>}
           {l.floorAreaSqm && <li className="flex items-center gap-1"><Ruler className="size-3.5" />{formatArea(l.floorAreaSqm, l.country)}</li>}
-          {l.lotAreaSqm && <li className="flex items-center gap-1"><LandPlot className="size-3.5" />{formatArea(l.lotAreaSqm, l.country)} {m.code === "AE" ? "plot" : "lot"}</li>}
+          {l.lotAreaSqm && <li className="flex items-center gap-1"><LandPlot className="size-3.5" />{formatArea(l.lotAreaSqm, l.country)} {m.plotWord}</li>}
           {showPerSqm ? <li className="price">{formatPricePerArea(l.price, area!, l.country)}</li> : null}
         </ul>
 

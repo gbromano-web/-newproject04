@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Check, ChevronDown } from "lucide-react";
 import { Flag } from "./flags";
 import clsx from "clsx";
-import { MARKETS, marketFromPath, type CountryCode } from "@/lib/markets";
+import { MARKETS, isLive, marketFromPath, type CountryCode } from "@/lib/markets";
 
 /**
  * Which country the visitor is browsing. Pages under /uae are the UAE, the
@@ -20,7 +20,7 @@ export const CHOICE_COOKIE = "gsp_country";
 let memory: CountryCode = "PH";
 const listeners = new Set<() => void>();
 
-const valid = (v: unknown): v is CountryCode => v === "PH" || v === "AE";
+const valid = (v: unknown): v is CountryCode => typeof v === "string" && isLive(v);
 
 function readStored(): CountryCode {
   try {
@@ -83,6 +83,13 @@ const NAV: Record<CountryCode, { href: string; label: string; wide?: boolean }[]
     { href: "/uae/calculator", label: "Mortgage" },
     { href: "/uae#buying-in-the-uae", label: "Buying in the UAE", wide: true },
   ],
+  SA: [
+    { href: "/saudi/search?type=SALE", label: "Buy" },
+    { href: "/saudi/search?type=RENT", label: "Rent" },
+    { href: "/saudi/search?type=PRE_SELLING", label: "Off-plan" },
+    { href: "/saudi/calculator", label: "Home finance" },
+    { href: "/saudi#buying-in-saudi-arabia", label: "Buying in Saudi Arabia", wide: true },
+  ],
 };
 
 export function MarketNav() {
@@ -98,10 +105,13 @@ export function MarketNav() {
   );
 }
 
-const COUNTRIES: { code: CountryCode; short: string; full: string; dial: string }[] = [
+const ALL_COUNTRIES: { code: CountryCode; short: string; full: string; dial: string }[] = [
   { code: "PH", short: "PH", full: "Philippines", dial: "+63" },
   { code: "AE", short: "UAE", full: "United Arab Emirates", dial: "+971" },
+  { code: "SA", short: "KSA", full: "Saudi Arabia", dial: "+966" },
 ];
+/** Only markets that are switched on (Saudi Arabia waits for the portal's FAL licence) */
+const COUNTRIES = ALL_COUNTRIES.filter((c) => isLive(c.code));
 
 /**
  * Country selector: flag, country and calling code. Choosing a country opens

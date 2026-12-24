@@ -4,13 +4,13 @@ import { ArrowRight, Check, Sparkles } from "lucide-react";
 import { RememberMarket } from "@/components/market-nav";
 import { Flag } from "@/components/flags";
 import { MARKETS, type CountryCode } from "@/lib/markets";
+import { PRICING_COPY, otherMarkets } from "@/lib/pricing-copy";
 import { LAUNCH_OFFER, PLAN_CURRENCY, SHARED_PLANS, TRIAL, VAT, planPrice } from "@/lib/plans";
 
 /** The price list shared with the CRM: one plan for listings on this site and the CRM behind them. */
 export function SharedPricing({ country }: { country: CountryCode }) {
-  const ae = country === "AE";
-  const other: CountryCode = ae ? "PH" : "AE";
-  const licence = ae ? "broker registration (BRN) with the emirate's regulator" : "PRC licence or DHSUD accreditation";
+  const copy = PRICING_COPY[country];
+  const licence = copy.licence;
   const pro = SHARED_PLANS.find((p) => p.id === "pro")!;
 
   const faq: [string, string][] = [
@@ -35,7 +35,7 @@ export function SharedPricing({ country }: { country: CountryCode }) {
     ["Can I change or cancel my plan?", "Yes. Plans are monthly with no long contract. If you cancel, your plan continues until the end of the month you paid for."],
     [
       "What currency are plans in, and is VAT included?",
-      `Plans are priced and charged in US dollars, before VAT. Where it applies, ${ae ? "UAE VAT of 5%" : "Philippine VAT of 12%"} is added to the invoice. If your card is in ${ae ? "dirhams" : "pesos"}, your bank converts the amount and may add its own fee.`,
+      `Plans are priced and charged in US dollars, before VAT. Where it applies, ${copy.vat} is added to the invoice. If your card is in ${copy.money}, your bank converts the amount and may add its own fee.`,
     ],
   ];
 
@@ -49,12 +49,16 @@ export function SharedPricing({ country }: { country: CountryCode }) {
           </p>
           <h1 className="mt-5 text-3xl font-bold leading-tight tracking-[-0.02em] text-sea-950 sm:text-[44px]">One plan for your listings and your CRM</h1>
           <p className="mt-4 text-[17px] leading-relaxed text-ink-soft">
-            Publish where buyers {ae ? "in the UAE and abroad" : "in the Philippines and abroad"} search, and follow up every inquiry until the deal is done.
+            Publish where buyers {copy.buyers} search, and follow up every inquiry until the deal is done.
           </p>
           <p className="mt-4 text-[17px] font-semibold text-sea-950">Try everything free for {TRIAL.days} days, no card needed. Then choose your plan.</p>
-          <Link href={other === "PH" ? "/pricing" : "/uae/pricing"} className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-sea-900 hover:text-lagoon-700">
-            <Flag code={other} className="h-3 w-4" /> Prices for {MARKETS[other].name} <ArrowRight className="size-3.5" />
-          </Link>
+          <span className="mt-4 flex flex-wrap justify-center gap-x-5 gap-y-1">
+            {otherMarkets(country).map((m) => (
+              <Link key={m.code} href={m.pricing} className="inline-flex items-center gap-1.5 text-sm font-semibold text-sea-900 hover:text-lagoon-700">
+                <Flag code={m.code} className="h-3 w-4" /> Prices for {m.name} <ArrowRight className="size-3.5" />
+              </Link>
+            ))}
+          </span>
         </div>
 
         <p className="mx-auto mt-10 flex max-w-3xl items-start gap-3 rounded-2xl bg-lagoon-50 px-5 py-4 text-sm text-lagoon-800 ring-1 ring-lagoon-600/20">

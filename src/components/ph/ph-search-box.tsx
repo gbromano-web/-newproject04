@@ -70,7 +70,7 @@ export function PhSearchBox({ popular, country = "PH" }: { popular: { label: str
           <Field label="Location" className="col-span-2 md:col-span-1">
             <span className="flex items-center gap-2">
               <MapPin className="size-4 shrink-0 text-lagoon-600" />
-              <LocationInput className="min-w-0 flex-1" inputClassName={control} placeholder={m.code === "AE" ? "Emirate, community or building" : undefined} country={m.code} />
+              <LocationInput className="min-w-0 flex-1" inputClassName={control} placeholder={m.code === "AE" ? "Emirate, community or building" : m.code === "SA" ? "City or district" : undefined} country={m.code} />
             </span>
           </Field>
           <Field label="Property type">

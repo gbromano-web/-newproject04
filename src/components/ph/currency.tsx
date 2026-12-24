@@ -90,7 +90,7 @@ export function CurrencySelect({ tone = "light" }: { tone?: "light" | "dark" }) 
  * "≈ US$293K" beside a price in its own currency (pesos unless `from` says
  * otherwise). Renders nothing when the visitor's currency is the same.
  */
-export function ConvertedPrice({ php, amount, from = "PHP", className }: { php?: number; amount?: number; from?: "PHP" | "AED"; className?: string }) {
+export function ConvertedPrice({ php, amount, from = "PHP", className }: { php?: number; amount?: number; from?: "PHP" | "AED" | "SAR"; className?: string }) {
   const { code } = useCurrency();
   const text = convertPrice(amount ?? php ?? 0, from, code);
   if (!text) return null;

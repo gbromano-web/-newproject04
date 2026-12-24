@@ -9,11 +9,12 @@ import { ACCOUNTS, authServer, expect, resetState, signIn, sql, test } from "./s
 const BROKER = "11111111-1111-4111-8111-111111111111";
 const SALES = "22222222-2222-4222-8222-222222222222";
 const UNCONFIRMED = "33333333-3333-4333-8333-333333333333";
+const SAUDI = "44444444-4444-4444-8444-444444444444";
 
 const app = (a: Record<string, string>) => JSON.stringify({ application: { consentedAt: "2026-11-05T00:00:00Z", termsVersion: "2026-11-05", ...a } });
 
 const cleanUp = async () => {
-  const ids = [BROKER, SALES, UNCONFIRMED];
+  const ids = [BROKER, SALES, UNCONFIRMED, SAUDI];
   await sql(`DELETE FROM "Agent" WHERE "userId" = ANY($1)`, [ids]);
   await sql(`DELETE FROM "User" WHERE id = ANY($1)`, [ids]);
   await sql(`DELETE FROM "ApplicationDecision" WHERE "userId" = ANY($1)`, [ids]);
@@ -42,6 +43,23 @@ const card = (page: import("@playwright/test").Page, name: string) =>
   page.getByRole("list", { name: "Applications" }).getByRole("listitem").filter({ has: page.getByRole("heading", { name }) });
 
 test.describe("Admin: agent applications", () => {
+  test("an admin approves a Saudi broker: FAL licence checked with REGA, Arabic and English, WhatsApp only", async ({ page }) => {
+    await sql(
+      `INSERT INTO auth.users (id, email, email_confirmed_at, created_at, raw_user_meta_data) VALUES ($1, 'saad.riyadh@test.local', now(), now() - interval '4 hours', $2)`,
+      [SAUDI, app({ country: "SA", fullName: "Saad Alqahtani", mobile: "+966507776666", licenseType: "SA_BROKER", falLicenseNumber: "1100077777" })],
+    );
+    await signIn(page, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+    await page.goto("/admin/agents");
+    const saad = card(page, "Saad Alqahtani");
+    await expect(saad).toContainText("REGA FAL licence 1100077777");
+    await expect(saad).toContainText("Saudi Arabia");
+    await saad.getByRole("button", { name: "Approve Saad Alqahtani" }).click();
+    await expect(page.getByText("Saad Alqahtani is approved. They can sign in and list now.")).toBeVisible();
+    const [agent] = await sql<Record<string, unknown>>(
+      `SELECT "licenseType"::text AS type, "falLicenseNumber" AS fal, languages, "viberNumber" AS viber, "whatsappNumber" AS whatsapp FROM "Agent" WHERE "userId" = $1`, [SAUDI]);
+    expect(agent).toEqual({ type: "SA_BROKER", fal: "1100077777", languages: ["English", "Arabic"], viber: null, whatsapp: "966507776666" });
+  });
+
   test("agents and visitors can't open it", async ({ page }) => {
     const anon = await page.request.get("/admin/agents", { maxRedirects: 0 });
     expect(anon.status()).toBe(307);

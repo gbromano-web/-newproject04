@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ContactEmail, LegalPage, operatorLine } from "@/components/legal-page";
+import { SA_FAL_LICENCE } from "@/lib/markets";
 
 export const metadata: Metadata = {
   title: "Terms of use",
@@ -21,7 +22,7 @@ const sections: [string, React.ReactNode][] = [
     "What the site is",
     <>
       <p>
-        Go Search Property is a listing portal. It shows properties for sale and for rent in the Philippines and the United Arab Emirates that licensed real estate brokers and accredited salespersons publish, and passes your inquiries to them.
+        Go Search Property is a listing portal. It shows properties for sale and for rent in the Philippines{SA_FAL_LICENCE ? ", the United Arab Emirates and Saudi Arabia" : " and the United Arab Emirates"} that licensed real estate brokers and accredited salespersons publish, and passes your inquiries to them.
       </p>
       <p>
         We are not a party to any sale, lease or reservation. We do not act as your broker or agent, hold deposits or reservation fees, or give legal, tax or financial advice. Deal directly with the listing agent, and never pay anyone through a link or account you cannot verify.
@@ -40,13 +41,18 @@ const sections: [string, React.ReactNode][] = [
       <p>
         In the UAE, agents must be registered with the regulator of the emirate where the property is, and listings in Dubai, Abu Dhabi and Ras Al Khaimah must show that emirate&apos;s advertising permit. Before paying anything, check the broker and the permit with the emirate&apos;s land department or regulator, confirm whether the property is freehold for your nationality, and, for off-plan projects, make sure payments go to the project&apos;s registered escrow account.
       </p>
+      {SA_FAL_LICENCE && (
+        <p>
+          In Saudi Arabia, brokers must hold a FAL licence from the Real Estate General Authority (REGA), and every listing must show its own REGA advertising licence number. Go Search Property operates as a licensed electronic real estate platform (FAL licence {SA_FAL_LICENCE}). Before paying anything, check the broker&apos;s licence and the advertising licence with REGA, confirm that the title is registered and, if you are not a Saudi citizen, that the property is in a zone where you may own it. For off-plan projects, check the project&apos;s Wafi licence and make sure payments go to its escrow account.
+        </p>
+      )}
     </>,
   ],
   [
     "Prices, conversions and calculators",
     <>
       <p>
-        Prices are in Philippine pesos or UAE dirhams as set by the agent. Amounts shown in other currencies are estimates using Bangko Sentral ng Pilipinas reference rates and are for guidance only. Loan, mortgage and amortization figures from our calculators are estimates; the bank, Pag-IBIG Fund or developer sets the final terms.
+        Prices are in {SA_FAL_LICENCE ? "Philippine pesos, UAE dirhams or Saudi riyals" : "Philippine pesos or UAE dirhams"} as set by the agent. Amounts shown in other currencies are estimates using Bangko Sentral ng Pilipinas reference rates and are for guidance only. Loan, mortgage and amortization figures from our calculators are estimates; the bank, Pag-IBIG Fund or developer sets the final terms.
       </p>
     </>,
   ],

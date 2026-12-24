@@ -93,18 +93,20 @@ ALTER TABLE "Agent" ADD CONSTRAINT agent_license_fields
     -- UAE: registration with the emirate's regulator, e.g. RERA BRN (Dubai) or ADREC (Abu Dhabi)
     WHEN 'UAE_BROKER'              THEN NULLIF(btrim("uaeBrokerNumber"), '') IS NOT NULL
                                         AND NULLIF(btrim("uaeRegulator"), '') IS NOT NULL
+    -- Saudi Arabia: FAL licence from the Real Estate General Authority (REGA)
+    WHEN 'SA_BROKER'               THEN NULLIF(btrim("falLicenseNumber"), '') IS NOT NULL
     ELSE FALSE -- a new licence type must be added here explicitly (NULL would pass the CHECK)
   END);
 
--- ─── Market rules (Philippines / UAE) ───────────────────────────────────────
+-- ─── Market rules (Philippines / UAE / Saudi Arabia) ────────────────────────
 ALTER TABLE "Property" DROP CONSTRAINT IF EXISTS property_rent_cheques;
 ALTER TABLE "Property" ADD CONSTRAINT property_rent_cheques
   CHECK ("rentCheques" IS NULL OR "rentCheques" BETWEEN 1 AND 12);
 
 -- A listing's agent must be licensed in the listing's country, and listings in
--- emirates with an advertising-permit system (Location."adPermitSystem": Dubai
--- DLD Trakheesi, Abu Dhabi ADREC Madhmoun, Ras Al Khaimah RAK RERA) need the
--- permit number to go live.
+-- places with an advertising-permit system (Location."adPermitSystem": Dubai
+-- DLD Trakheesi, Abu Dhabi ADREC Madhmoun, Ras Al Khaimah RAK RERA, and every
+-- Saudi city: REGA advertising licence) need the permit number to go live.
 CREATE OR REPLACE FUNCTION property_market_rules() RETURNS trigger AS $$
 DECLARE
   v_country "Country";
@@ -118,7 +120,7 @@ BEGIN
     FROM "Location" l WHERE l.id = NEW."locationId";
   SELECT a."licenseType" INTO v_license FROM "Agent" a WHERE a.id = NEW."agentId";
 
-  IF (v_country = 'AE') IS DISTINCT FROM (v_license = 'UAE_BROKER') THEN
+  IF v_country IS DISTINCT FROM (CASE v_license WHEN 'UAE_BROKER' THEN 'AE' WHEN 'SA_BROKER' THEN 'SA' ELSE 'PH' END)::"Country" THEN
     RAISE EXCEPTION 'Listing %: a % listing needs an agent licensed in that country', NEW.slug, v_country
       USING ERRCODE = 'check_violation';
   END IF;

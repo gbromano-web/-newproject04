@@ -1,15 +1,17 @@
 import type { MetadataRoute } from "next";
 import { connection } from "next/server";
 import { SAMPLE_DATA } from "@/lib/ph/preview";
+import { SA_FAL_LICENCE } from "@/lib/markets";
 import { liveListingSlugs } from "@/lib/server/listings-repo";
 import { log } from "@/lib/server/request";
 
 const SITE = (process.env.NEXT_PUBLIC_SITE_URL || "https://gosearchproperty.com").replace(/\/$/, "");
-const PAGES = ["/", "/search", "/calculator", "/uae", "/uae/search", "/uae/calculator", "/pricing", "/uae/pricing", "/about", "/contact", "/terms", "/privacy"];
+const SAUDI = SA_FAL_LICENCE ? ["/saudi", "/saudi/search", "/saudi/calculator", "/saudi/pricing"] : [];
+const PAGES = ["/", "/search", "/calculator", "/uae", "/uae/search", "/uae/calculator", "/pricing", "/uae/pricing", ...SAUDI, "/about", "/contact", "/terms", "/privacy"];
 
 /** Public pages plus every live listing. Sample listings are never listed. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const pages: MetadataRoute.Sitemap = PAGES.map((p) => ({ url: SITE + p, changeFrequency: ["/", "/search", "/uae", "/uae/search"].includes(p) ? "daily" : "monthly" }));
+  const pages: MetadataRoute.Sitemap = PAGES.map((p) => ({ url: SITE + p, changeFrequency: ["/", "/search", "/uae", "/uae/search", "/saudi", "/saudi/search"].includes(p) ? "daily" : "monthly" }));
   if (SAMPLE_DATA) return pages;
   await connection(); // outside the try: the build stops here on purpose, which is not a failure
   try {

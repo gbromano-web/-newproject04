@@ -17,6 +17,7 @@ const seedUsers = () => ({
   "newagent@test.local": { id: "u_new", password: null, confirmed: true },
   // UAE broker (agent a_uae), for the listing editor tests
   "uae@test.local": { id: "u_uae", password: "Marina views 2br agent", confirmed: true },
+  "saudi@test.local": { id: "u_saudi", password: "Malqa villa with a garden", confirmed: true },
   // Site admin (ADMIN_EMAILS in the test config), no agent profile
   "admin@test.local": { id: "u_admin", password: "Admin reviews licences 7", confirmed: true },
 });

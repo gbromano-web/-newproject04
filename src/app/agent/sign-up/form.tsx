@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import Link from "next/link";
 import { PhoneInput } from "@/components/phone-input";
 import { EMIRATE_REGULATORS } from "@/lib/uae/regulators";
+import { LIVE_COUNTRIES, MARKETS, isLive, type CountryCode } from "@/lib/markets";
 import { Message, PasswordFields, button, input, label } from "../forms";
 import { signUp, type SignUpState } from "./actions";
 
@@ -12,7 +13,7 @@ const hint = "mt-1 block text-xs font-normal text-ink-soft";
 export function SignUpForm({ token }: { token: string }) {
   const [state, action, pending] = useActionState<SignUpState, FormData>(signUp, {});
   const v = state.values ?? {};
-  const [country, setCountry] = useState(v.country === "AE" ? "AE" : "PH");
+  const [country, setCountry] = useState<CountryCode>(isLive(v.country) ? v.country : "PH");
   const [licenseType, setLicenseType] = useState(v.licenseType === "REAL_ESTATE_SALESPERSON" ? "REAL_ESTATE_SALESPERSON" : "REAL_ESTATE_BROKER");
   const [emirate, setEmirate] = useState(v.emirate || "Dubai");
   const reg = EMIRATE_REGULATORS.find((e) => e.emirate === emirate);
@@ -38,8 +39,8 @@ export function SignUpForm({ token }: { token: string }) {
 
       <fieldset>
         <legend className={label}>Where are you licensed?</legend>
-        <div className="mt-1.5 grid grid-cols-2 gap-2">
-          {[["PH", "Philippines"], ["AE", "UAE"]].map(([code, name]) => (
+        <div className={`mt-1.5 grid gap-2 ${LIVE_COUNTRIES.length > 2 ? "grid-cols-3" : "grid-cols-2"}`}>
+          {LIVE_COUNTRIES.map((code) => [code, code === "AE" ? "UAE" : MARKETS[code].name] as const).map(([code, name]) => (
             <label key={code} className={`flex cursor-pointer items-center justify-center rounded-xl border px-3 py-2.5 text-sm font-semibold ${country === code ? "border-sea-900 bg-sea-50 text-sea-950" : "border-line text-ink-soft"}`}>
               <input type="radio" name="country" value={code} checked={country === code} onChange={() => setCountry(code)} className="sr-only" />
               {name}
@@ -89,6 +90,12 @@ export function SignUpForm({ token }: { token: string }) {
             </>
           )}
         </>
+      ) : country === "SA" ? (
+        <label className={label}>
+          REGA FAL licence number
+          <input className={input} name="fal" inputMode="numeric" required maxLength={12} defaultValue={v.fal} />
+          <span className={hint}>Your brokerage licence from the Real Estate General Authority (REGA). We check it with REGA before your listings go live.</span>
+        </label>
       ) : (
         <>
           <label className={label}>

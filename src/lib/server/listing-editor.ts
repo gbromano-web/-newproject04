@@ -1,7 +1,7 @@
 import "server-only";
 import { effectivePlan, liveListingCount } from "./billing";
 import { randomBytes } from "node:crypto";
-import type { CountryCode } from "@/lib/markets";
+import { MARKETS, type CountryCode } from "@/lib/markets";
 import { crmEnabled } from "./crm/connection";
 import { db } from "./db";
 import { photoFrom } from "./listings-repo";
@@ -27,8 +27,9 @@ export type AgentStatus = (typeof AGENT_STATUSES)[number];
 
 export const MAX_PHOTOS = 30;
 const SQFT_PER_SQM = 10.7639;
+const MONEY_WORD: Record<CountryCode, string> = { PH: "pesos", AE: "dirhams", SA: "riyals" };
 
-export const countryOfLicence = (licenseType: string): CountryCode => (licenseType === "UAE_BROKER" ? "AE" : "PH");
+export const countryOfLicence = (licenseType: string): CountryCode => (licenseType === "UAE_BROKER" ? "AE" : licenseType === "SA_BROKER" ? "SA" : "PH");
 
 export type ListingValues = {
   title: string;
@@ -145,7 +146,7 @@ export function validate(v: ListingValues, country: CountryCode): { ok: CleanLis
   const propertyType = oneOf(PROPERTY_TYPES, v.propertyType);
   if (!propertyType) return { field: "propertyType", error: "Choose the type of property." };
   const price = amount(v.price);
-  if (!Number.isFinite(price) || price <= 0) return { field: "price", error: `Enter the price in ${country === "AE" ? "dirhams" : "pesos"}, digits only (commas are fine).` };
+  if (!Number.isFinite(price) || price <= 0) return { field: "price", error: `Enter the price in ${MONEY_WORD[country]}, digits only (commas are fine).` };
   if (price > 100_000_000_000) return { field: "price", error: "That price looks too high. Check the number of zeros." };
   if (!v.locationId) return { field: "locationId", error: "Choose where the property is." };
 
@@ -170,10 +171,10 @@ export function validate(v: ListingValues, country: CountryCode): { ok: CleanLis
   const floorAreaSqm = area(v.floorArea, country);
   if (Number.isNaN(floorAreaSqm)) return { field: "floorArea", error: `Enter the floor area in ${unit}, digits only.` };
   const lotAreaSqm = area(v.lotArea, country);
-  if (Number.isNaN(lotAreaSqm)) return { field: "lotArea", error: `Enter the ${country === "AE" ? "plot" : "lot"} area in ${unit}, digits only.` };
+  if (Number.isNaN(lotAreaSqm)) return { field: "lotArea", error: `Enter the ${MARKETS[country].plotWord} area in ${unit}, digits only.` };
   const lotOnly = propertyType === "LOT_ONLY" || propertyType === "AGRICULTURAL";
-  if (lotOnly && !lotAreaSqm) return { field: "lotArea", error: `Enter the ${country === "AE" ? "plot" : "lot"} area.` };
-  if (propertyType === "HOUSE_AND_LOT" && !lotAreaSqm) return { field: "lotArea", error: `Enter the ${country === "AE" ? "plot" : "lot"} area.` };
+  if (lotOnly && !lotAreaSqm) return { field: "lotArea", error: `Enter the ${MARKETS[country].plotWord} area.` };
+  if (propertyType === "HOUSE_AND_LOT" && !lotAreaSqm) return { field: "lotArea", error: `Enter the ${MARKETS[country].plotWord} area.` };
   if (!lotOnly && !floorAreaSqm) return { field: "floorArea", error: "Enter the floor area." };
 
   let turnoverQuarter: number | null = null;
@@ -189,7 +190,7 @@ export function validate(v: ListingValues, country: CountryCode): { ok: CleanLis
   if (listingType === "FORECLOSED") {
     foreclosingInstitution = v.foreclosingInstitution || null;
     if (!foreclosingInstitution || foreclosingInstitution.length < 3) {
-      return { field: "foreclosingInstitution", error: country === "AE" ? "Name the bank selling the property." : "Name the foreclosing institution (Pag-IBIG Fund or the bank)." };
+      return { field: "foreclosingInstitution", error: country !== "PH" ? "Name the bank selling the property." : "Name the foreclosing institution (Pag-IBIG Fund or the bank)." };
     }
   }
 
@@ -197,7 +198,8 @@ export function validate(v: ListingValues, country: CountryCode): { ok: CleanLis
   if (v.furnishing && !furnishing) return { field: "furnishing", error: "Choose the furnishing from the list." };
   const titleType = country === "PH" && v.titleType ? oneOf(TITLE_TYPES, v.titleType) : null;
   if (country === "PH" && v.titleType && !titleType) return { field: "titleType", error: "Choose the title type from the list." };
-  const adPermitNumber = country === "AE" ? v.adPermitNumber.replace(/\s+/g, "") || null : null;
+  const adPermitNumber = country !== "PH" ? v.adPermitNumber.replace(/\s+/g, "") || null : null;
+  if (country === "SA" && adPermitNumber && !/^\d{6,14}$/.test(adPermitNumber)) return { field: "adPermitNumber", error: "Enter the REGA advertising licence number (digits only)." };
   if (adPermitNumber && !/^[A-Za-z0-9-]{4,40}$/.test(adPermitNumber)) return { field: "adPermitNumber", error: "Enter the permit number as shown on the permit (letters, digits and dashes)." };
 
   return {
@@ -218,8 +220,9 @@ export function validate(v: ListingValues, country: CountryCode): { ok: CleanLis
       lotAreaSqm,
       furnishing: lotOnly ? null : furnishing,
       titleType,
-      // Philippine foreign ownership applies to condos only, and not to rentals
-      foreignOwnershipEligible: v.foreignOwnershipEligible && (country === "AE" || propertyType === "CONDOMINIUM") && listingType !== "RENT",
+      // Philippine foreign ownership applies to condos only; in the UAE and Saudi Arabia the agent
+      // declares the zone (freehold area, or zone approved for non-Saudi ownership). Never for rentals.
+      foreignOwnershipEligible: v.foreignOwnershipEligible && (country !== "PH" || propertyType === "CONDOMINIUM") && listingType !== "RENT",
       turnoverQuarter,
       turnoverYear,
       foreclosingInstitution,
@@ -352,7 +355,7 @@ function explain(e: unknown, country: CountryCode): never {
     if (c === "property_rent_cheques") throw new ListingError("rentCheques", "Enter the number of cheques, from 1 to 12.");
     if (c === "property_price_positive") throw new ListingError("price", "Enter a price above zero.");
     const m = err.message ?? "";
-    if (m.includes("licensed in that country")) throw new ListingError("locationId", `Your licence is for ${country === "AE" ? "the UAE" : "the Philippines"}: choose a place there.`);
+    if (m.includes("licensed in that country")) throw new ListingError("locationId", `Your licence is for ${country === "AE" ? "the UAE" : MARKETS[country].name === "Philippines" ? "the Philippines" : MARKETS[country].name}: choose a place there.`);
     const permit = m.match(/need a (.+?) number before they go live/);
     if (permit) throw new ListingError("adPermitNumber", `Listings here need a ${permit[1]} number before they go live. Add it, or save as a draft.`);
   }

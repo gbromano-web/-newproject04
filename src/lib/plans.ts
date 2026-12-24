@@ -1,8 +1,8 @@
 import type { CountryCode } from "@/lib/markets";
 
 /**
- * Agent plans shown on /pricing (Philippines) and /uae/pricing.
- * Change prices, limits or the launch offer here; both pages read this file.
+ * Agent plans shown on /pricing (Philippines), /uae/pricing and /saudi/pricing.
+ * Change prices, limits or the launch offer here; the pricing pages read this file.
  *
  * Plans are priced and charged in US dollars, with a separate price list per
  * country (Philippine agents can't pay UAE prices, and UAE prices at Philippine
@@ -12,6 +12,7 @@ import type { CountryCode } from "@/lib/markets";
  * - Philippines: Lamudi Pro about PHP 999 (about US$17) a month for 10 listings, with a free basic tier.
  * - UAE: no public rate cards; brokerages report AED 2,500-15,000+ (about US$680-4,100) per office
  *   per month on Property Finder or Bayut (subscription plus listing credits).
+ * - Saudi Arabia (added December 2026): priced like the UAE, a Gulf market with similar portal costs.
  * Prices here sit below both, to win agents while the portal is new.
  *
  * Agents pay through Stripe (src/lib/server/billing.ts, /dashboard/billing). The live
@@ -44,7 +45,7 @@ export const LAUNCH_OFFER = {
   label: "31 March 2027",
 };
 
-export const VAT = { PH: 12, AE: 5 } as const satisfies Record<CountryCode, number>;
+export const VAT = { PH: 12, AE: 5, SA: 15 } as const satisfies Record<CountryCode, number>;
 
 /** Currency every plan is charged in (Stripe). */
 export const PLAN_CURRENCY = { code: "usd", label: "US dollars (USD)" } as const;
@@ -128,6 +129,45 @@ export const PLANS: Record<CountryCode, Plan[]> = {
       includes: ["Everything in Pro", "Up to 5 brokers under one office (ORN)", "10 featured listings a month", "Priority support"],
     },
   ],
+  SA: [
+    {
+      id: "starter",
+      name: "Starter",
+      tagline: "For a FAL-licensed broker trying the portal",
+      monthly: 0,
+      yearly: 0,
+      listings: 3,
+      featuredPerMonth: 0,
+      seats: 1,
+      cta: { label: "Create a free account", href: "/agent/sign-up" },
+      includes: ["Verified REGA FAL licence badge", "WhatsApp and inquiry leads", "Listing editor with up to 30 photos", "Lead dashboard"],
+    },
+    {
+      id: "pro",
+      name: "Pro",
+      tagline: "For full-time brokers",
+      monthly: 79,
+      yearly: 790,
+      listings: 25,
+      featuredPerMonth: 2,
+      seats: 1,
+      highlight: true,
+      cta: { label: "Start Pro free", href: "/agent/sign-up" },
+      includes: ["Everything in Starter", "2 featured listings a month, shown first in search", "Email support"],
+    },
+    {
+      id: "broker",
+      name: "Brokerage",
+      tagline: "For an office with several brokers",
+      monthly: 269,
+      yearly: 2690,
+      listings: 100,
+      featuredPerMonth: 10,
+      seats: 5,
+      cta: { label: "Get Brokerage", href: "/dashboard/billing" },
+      includes: ["Everything in Pro", "Up to 5 brokers under one FAL-licensed office", "10 featured listings a month", "Priority support"],
+    },
+  ],
 };
 
 /** "$44" or "$2,690" (US dollars); 0 is "Free". The country is kept for callers; every plan is in USD. */
@@ -164,7 +204,7 @@ export const SHARED_PLANS: SharedPlan[] = [
     id: "pro",
     name: "Pro",
     tagline: "For agents and teams who sell every week",
-    price: { PH: 19, AE: 59 },
+    price: { PH: 19, AE: 59, SA: 59 },
     listings: 25,
     highlight: true,
     cta: { label: `Try free for ${TRIAL.days} days`, href: "/agent/sign-up" },
@@ -174,7 +214,7 @@ export const SHARED_PLANS: SharedPlan[] = [
     id: "business",
     name: "Business",
     tagline: "For brokerages that need control",
-    price: { PH: 35, AE: 99 },
+    price: { PH: 35, AE: 99, SA: 99 },
     listings: 50,
     cta: { label: `Try free for ${TRIAL.days} days`, href: "/agent/sign-up" },
     includes: ["Everything in Pro", "Unlimited automations", "Audit log of every change"],

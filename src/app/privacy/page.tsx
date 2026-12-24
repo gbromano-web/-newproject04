@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ContactEmail, LegalPage, operatorLine } from "@/components/legal-page";
+import { SA_FAL_LICENCE } from "@/lib/markets";
 
 export const metadata: Metadata = {
   title: "Privacy notice",
@@ -40,15 +41,15 @@ const sections: [string, React.ReactNode][] = [
     </>,
   ],
   [
-    "Data stored outside the Philippines and the UAE",
+    SA_FAL_LICENCE ? "Data stored outside the Philippines, the UAE and Saudi Arabia" : "Data stored outside the Philippines and the UAE",
     <>
-      Our database is in the European Union (Ireland), and our hosting and payment providers may process data in the United States and other countries. Each provider is bound by a contract to protect it to a standard at least equal to the Data Privacy Act and the UAE Personal Data Protection Law, and to use it only to provide its service to us. You can ask us for details of these safeguards at <ContactEmail />.
+      Our database is in the European Union (Ireland), and our hosting and payment providers may process data in the United States and other countries. Each provider is bound by a contract to protect it to a standard at least equal to the Data Privacy Act and the UAE Personal Data Protection Law{SA_FAL_LICENCE && ", and to the safeguards the Saudi Personal Data Protection Law requires for transfers abroad"}, and to use it only to provide its service to us. You can ask us for details of these safeguards at <ContactEmail />.
     </>,
   ],
   [
     "How long we keep it",
     <>
-      Inquiry details are kept for {RETENTION_MONTHS} months, then your name, contact details and message are erased automatically. We keep only anonymous counts (for example, how many inquiries a listing received). Agents&apos; billing records and invoices are kept for as long as UAE and Philippine tax law requires.
+      Inquiry details are kept for {RETENTION_MONTHS} months, then your name, contact details and message are erased automatically. We keep only anonymous counts (for example, how many inquiries a listing received). Agents&apos; billing records and invoices are kept for as long as {SA_FAL_LICENCE ? "Saudi, UAE" : "UAE"} and Philippine tax law requires.
     </>,
   ],
   [
@@ -58,6 +59,13 @@ const sections: [string, React.ReactNode][] = [
       <br />
       <br />
       If you use the site in the United Arab Emirates, you have similar rights under Federal Decree-Law No. 45 of 2021 on the Protection of Personal Data, and you can contact us the same way.
+      {SA_FAL_LICENCE && (
+        <>
+          <br />
+          <br />
+          If you use the site in Saudi Arabia, you have similar rights under the Personal Data Protection Law (Royal Decree No. M/19 of 1443H), including to be informed, to access your data, to have it corrected and to have it destroyed when it is no longer needed. Contact us the same way; if you are not satisfied, you may complain to the Saudi Data and AI Authority (SDAIA).
+        </>
+      )}
     </>,
   ],
 ];

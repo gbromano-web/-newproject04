@@ -1,6 +1,6 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
-import type { CountryCode } from "@/lib/markets";
+import { MARKETS, type CountryCode } from "@/lib/markets";
 import { db } from "../db";
 import {
   type Actor, type AgentStatus, ListingError, MAX_PHOTOS, countryOfLicence, createListing, setStatus, updateListing, validate,
@@ -91,7 +91,7 @@ async function savePhotos(propertyId: string, l: PublicListing) {
 }
 
 async function saveDetails(connection: Connection, row: Row | null, l: PublicListing, agent: Covered, country: CountryCode, places: Place[]): Promise<string> {
-  const currency = country === "AE" ? "AED" : "PHP";
+  const currency = MARKETS[country].currency;
   if (l.currency !== currency) throw new Refused(`The price must be in ${currency}.`);
   const place = findPlace(places, l.city, l.area);
   if (!place) throw new Refused(`The site does not know the place "${[l.area, l.city].filter(Boolean).join(", ") || "(empty)"}". Check the city and the area.`);

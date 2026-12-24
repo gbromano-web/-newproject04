@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AlertTriangle, ArrowLeft, ExternalLink } from "lucide-react";
 import { SAMPLE_DATA } from "@/lib/ph/preview";
+import { MARKETS, type CountryCode } from "@/lib/markets";
+import { countryOfLicence } from "@/lib/server/listing-editor";
 import { getSession } from "@/lib/server/agent-session";
 import { connectionOf, crmApp, crmEnabled } from "@/lib/server/crm/connection";
 import { waitingLeads } from "@/lib/server/crm/leads";
@@ -11,8 +13,8 @@ import { CrmForms } from "./crm-forms";
 
 export const metadata: Metadata = { title: "Your CRM", robots: { index: false, follow: false } };
 
-const when = (d: Date, country: string) =>
-  new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: country === "AE" ? "Asia/Dubai" : "Asia/Manila" }).format(d);
+const when = (d: Date, country: CountryCode) =>
+  new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: MARKETS[country].timeZone }).format(d);
 
 const PROBLEMS: Record<string, string> = {
   licence: "You can connect the CRM once your licence is verified.",
@@ -51,7 +53,7 @@ async function Crm({ searchParams }: { searchParams: Promise<Record<string, stri
         {connection ? (
           <dl className="mb-6 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
             <dt className="text-ink-soft">Last update</dt>
-            <dd className="font-semibold text-ink">{connection.lastSyncAt ? when(connection.lastSyncAt, agent.licenseType === "UAE_BROKER" ? "AE" : "PH") : "Not yet"}</dd>
+            <dd className="font-semibold text-ink">{connection.lastSyncAt ? when(connection.lastSyncAt, countryOfLicence(agent.licenseType)) : "Not yet"}</dd>
             {connection.planName && (
               <>
                 <dt className="text-ink-soft">Plan</dt>

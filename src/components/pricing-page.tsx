@@ -4,25 +4,27 @@ import { ArrowRight, BadgeCheck, Check, Minus, Sparkles } from "lucide-react";
 import { RememberMarket } from "@/components/market-nav";
 import { Flag } from "@/components/flags";
 import { MARKETS, type CountryCode } from "@/lib/markets";
+import { PRICING_COPY, otherMarkets } from "@/lib/pricing-copy";
 import { onePriceList } from "@/lib/server/crm/connection";
 import { SharedPricing } from "@/components/shared-pricing";
 import { LAUNCH_OFFER, PLANS, PLAN_CURRENCY, VAT, planPrice, type Plan } from "@/lib/plans";
 
-/** Agent plans for one country: /pricing (Philippines) and /uae/pricing. Prices come from src/lib/plans.ts. */
+/** Agent plans for one country: /pricing (Philippines), /uae/pricing and /saudi/pricing. Prices come from src/lib/plans.ts. */
 export function PricingPage({ country }: { country: CountryCode }) {
   if (onePriceList()) return <SharedPricing country={country} />;
   const plans = PLANS[country];
   const ae = country === "AE";
-  const other: CountryCode = ae ? "PH" : "AE";
-  const licence = ae ? "broker registration (BRN) with the emirate's regulator" : "PRC licence or DHSUD accreditation";
+  const copy = PRICING_COPY[country];
+  const brokers = copy.brokersOnly;
+  const licence = copy.licence;
 
   const rows: { label: string; value: (p: Plan) => string | boolean }[] = [
     { label: "Active listings", value: (p) => String(p.listings) },
     { label: "Photos per listing", value: () => "30" },
     { label: "Featured listings a month", value: (p) => (p.featuredPerMonth ? String(p.featuredPerMonth) : false) },
-    { label: ae ? "Brokers in the account" : "Agents in the account", value: (p) => String(p.seats) },
+    { label: brokers ? "Brokers in the account" : "Agents in the account", value: (p) => String(p.seats) },
     { label: "Verified licence badge", value: () => true },
-    { label: ae ? "WhatsApp and inquiry leads" : "Viber, WhatsApp and inquiry leads", value: () => true },
+    { label: !MARKETS[country].hasViber ? "WhatsApp and inquiry leads" : "Viber, WhatsApp and inquiry leads", value: () => true },
     { label: "Lead dashboard", value: () => true },
     { label: "Support", value: (p) => (p.id === "broker" ? "Priority" : p.id === "pro" ? "Email" : "Help pages") },
   ];
@@ -40,11 +42,13 @@ export function PricingPage({ country }: { country: CountryCode }) {
     ["Can I change or cancel my plan?", "Yes. Plans are monthly or yearly with no long contract. Moving down a plan takes effect at the end of the period you paid for."],
     [
       "What currency are plans in, and is VAT included?",
-      `Plans are priced and charged in US dollars, before VAT. Where it applies, ${ae ? "UAE VAT of 5%" : "Philippine VAT of 12%"} is added to the invoice. If your card is in ${ae ? "dirhams" : "pesos"}, your bank converts the amount and may add its own fee.`,
+      `Plans are priced and charged in US dollars, before VAT. Where it applies, ${copy.vat} is added to the invoice. If your card is in ${copy.money}, your bank converts the amount and may add its own fee.`,
     ],
     [
-      ae ? "Do I need an advertising permit?" : "Do salespersons need their own plan?",
-      ae
+      brokers ? "Do I need an advertising permit?" : "Do salespersons need their own plan?",
+      country === "SA"
+        ? "Yes: in Saudi Arabia every listing needs its own REGA advertising licence number before it can be published, and the number is shown on the listing. The listing form asks for it."
+        : ae
         ? "In Dubai, Abu Dhabi and Ras Al Khaimah, yes: each listing needs the emirate's advertising permit (Trakheesi, Madhmoun or RAK RERA) before it can be published. The listing form asks for it."
         : "No. On the Brokerage plan a PRC broker can add up to 5 agents, including DHSUD-accredited salespersons working under them.",
     ],
@@ -58,13 +62,17 @@ export function PricingPage({ country }: { country: CountryCode }) {
           <p className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-sm font-semibold text-sea-900 ring-1 ring-line">
             <Flag code={country} className="h-3.5 w-5" /> {MARKETS[country].name}
           </p>
-          <h1 className="mt-5 text-3xl font-bold leading-tight tracking-[-0.02em] text-sea-950 sm:text-[44px]">Plans for {ae ? "brokers" : "agents and brokers"}</h1>
+          <h1 className="mt-5 text-3xl font-bold leading-tight tracking-[-0.02em] text-sea-950 sm:text-[44px]">Plans for {brokers ? "brokers" : "agents and brokers"}</h1>
           <p className="mt-4 text-[17px] leading-relaxed text-ink-soft">
-            List your properties where buyers {ae ? "in the UAE and abroad" : "in the Philippines and abroad"} search, with prices in {ae ? "dirhams" : "pesos"} and their own currency beside them. Every plan includes leads straight to your phone.
+            List your properties where buyers {copy.buyers} search, with prices in {copy.money} and their own currency beside them. Every plan includes leads straight to your phone.
           </p>
-          <Link href={MARKETS[other].home === "/" ? "/pricing" : "/uae/pricing"} className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-sea-900 hover:text-lagoon-700">
-            <Flag code={other} className="h-3 w-4" /> Prices for {MARKETS[other].name} <ArrowRight className="size-3.5" />
-          </Link>
+          <span className="mt-4 flex flex-wrap justify-center gap-x-5 gap-y-1">
+            {otherMarkets(country).map((m) => (
+              <Link key={m.code} href={m.pricing} className="inline-flex items-center gap-1.5 text-sm font-semibold text-sea-900 hover:text-lagoon-700">
+                <Flag code={m.code} className="h-3 w-4" /> Prices for {m.name} <ArrowRight className="size-3.5" />
+              </Link>
+            ))}
+          </span>
         </div>
 
         <div className="mx-auto mt-10 flex max-w-3xl items-start gap-3 rounded-2xl bg-lagoon-50 px-5 py-4 text-sm text-lagoon-800 ring-1 ring-lagoon-600/20">

@@ -38,11 +38,11 @@ export type SessionAgent = {
 
 /** What an agent submitted at sign-up, kept on their Supabase account until an admin approves it. */
 export type AgentApplication = {
-  country: "PH" | "AE";
+  country: "PH" | "AE" | "SA";
   fullName: string;
   mobile: string;
   brokerage?: string;
-  licenseType: "REAL_ESTATE_BROKER" | "REAL_ESTATE_SALESPERSON" | "UAE_BROKER";
+  licenseType: "REAL_ESTATE_BROKER" | "REAL_ESTATE_SALESPERSON" | "UAE_BROKER" | "SA_BROKER";
   prcLicenseNumber?: string;
   dhsudAccreditationNumber?: string;
   supervisingBrokerPrc?: string;
@@ -50,6 +50,7 @@ export type AgentApplication = {
   uaeRegulator?: string;
   uaeBrokerNumber?: string;
   uaeOfficeNumber?: string;
+  falLicenseNumber?: string;
   consentedAt: string;
   termsVersion: string;
 };
@@ -58,7 +59,7 @@ export type Session = { userId: string; email: string; agent: SessionAgent | nul
 
 function applicationOf(meta: unknown): AgentApplication | null {
   const a = (meta as { application?: unknown } | null)?.application as Partial<AgentApplication> | undefined;
-  return a && typeof a === "object" && (a.country === "PH" || a.country === "AE") && typeof a.fullName === "string" ? (a as AgentApplication) : null;
+  return a && typeof a === "object" && (a.country === "PH" || a.country === "AE" || a.country === "SA") && typeof a.fullName === "string" ? (a as AgentApplication) : null;
 }
 
 /**
@@ -84,6 +85,7 @@ export async function sessionFor(user: { id: string; email?: string; user_metada
       `SELECT a.id, a."displayName", a.verification::text AS verification, a."licenseType"::text AS "licenseType",
               CASE WHEN a."licenseType" = 'UAE_BROKER'
                    THEN NULLIF(btrim(concat_ws(' ', a."uaeRegulator", a."uaeBrokerNumber")), '')
+                   WHEN a."licenseType" = 'SA_BROKER' THEN 'REGA FAL ' || a."falLicenseNumber"
                    ELSE COALESCE(a."prcLicenseNumber", a."dhsudAccreditationNumber") END AS "licenseNumber", ag.name AS agency
          FROM "Agent" a
          LEFT JOIN "Agency" ag ON ag.id = a."agencyId"

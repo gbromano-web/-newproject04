@@ -1,8 +1,9 @@
 import { authServer, expect, resetState, sql, test } from "./support/helpers";
 
 /**
- * The public site in both countries, run against the test database's two
- * listings: test-bgc-2br-condo (Philippines) and test-dubai-marina-2br (UAE).
+ * The public site in every country, run against the test database's three
+ * listings: test-bgc-2br-condo (Philippines), test-dubai-marina-2br (UAE) and
+ * test-riyadh-malqa-villa (Saudi Arabia, switched on in the test build).
  */
 test.beforeEach(async () => {
   await resetState();
@@ -10,6 +11,7 @@ test.beforeEach(async () => {
 
 const PH = { slug: "test-bgc-2br-condo", title: "Test 2BR condo in BGC" };
 const AE = { slug: "test-dubai-marina-2br", title: "Test 2BR marina apartment" };
+const SA = { slug: "test-riyadh-malqa-villa", title: "Test 5BR villa in Al Malqa" };
 
 test.describe("Country selector", () => {
   test("shows the country with its calling code, and switches country", async ({ page }) => {
@@ -20,7 +22,7 @@ test.describe("Country selector", () => {
 
     await button.click();
     const menu = page.getByRole("list", { name: "Choose a country" });
-    await expect(menu.getByRole("link")).toHaveText([/Philippines\s*\+63/, /United Arab Emirates\s*\+971/]);
+    await expect(menu.getByRole("link")).toHaveText([/Philippines\s*\+63/, /United Arab Emirates\s*\+971/, /Saudi Arabia\s*\+966/]);
     await menu.getByRole("link", { name: /United Arab Emirates/ }).click();
     await expect(page).toHaveURL(/\/uae$/);
     await expect(page.getByRole("button", { name: /^Country: United Arab Emirates \(\+971\)/ })).toBeVisible();
@@ -52,7 +54,7 @@ test.describe("Country selector", () => {
   test("fits on a phone without sideways scrolling", async ({ browser }) => {
     const context = await browser.newContext({ viewport: { width: 360, height: 780 }, bypassCSP: true, baseURL: test.info().project.use.baseURL });
     const p = await context.newPage();
-    for (const path of ["/", "/uae", `/property/${AE.slug}`, "/agent/sign-up", "/pricing", "/uae/pricing"]) {
+    for (const path of ["/", "/uae", `/property/${AE.slug}`, "/saudi", `/property/${SA.slug}`, "/saudi/calculator", "/agent/sign-up", "/pricing", "/uae/pricing", "/saudi/pricing"]) {
       await p.goto(path);
       expect(await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), path).toBeLessThanOrEqual(0);
     }
@@ -104,8 +106,14 @@ test.describe("Home page by location", () => {
     });
   });
 
+  test("a visitor in Saudi Arabia opens the Saudi home page", async ({ request }) => {
+    const r = await request.get("/", { maxRedirects: 0, headers: { "x-vercel-ip-country": "SA" } });
+    expect(r.status()).toBe(307);
+    expect(r.headers().location).toMatch(/\/saudi$/);
+  });
+
   test("visitors elsewhere get the Philippine home page", async ({ request }) => {
-    for (const country of ["US", "SA", ""]) {
+    for (const country of ["US", "QA", ""]) {
       const r = await request.get("/", { maxRedirects: 0, headers: country ? { "x-vercel-ip-country": country } : {} });
       expect(r.status(), country || "no location").toBe(200);
     }
@@ -120,6 +128,10 @@ test.describe("Listings in both countries", () => {
     await page.goto("/uae");
     await expect(page.locator("main")).toContainText(AE.title);
     await expect(page.locator("main")).not.toContainText(PH.title);
+    await expect(page.locator("main")).not.toContainText(SA.title);
+    await page.goto("/saudi");
+    await expect(page.locator("main")).toContainText(SA.title);
+    await expect(page.locator("main")).not.toContainText(AE.title);
   });
 
   test("search covers places inside a place, per country", async ({ page }) => {
@@ -129,6 +141,48 @@ test.describe("Listings in both countries", () => {
     await expect(page.locator("main")).toContainText(AE.title);
     await page.goto("/search?location=Dubai");
     await expect(page.locator("main")).not.toContainText(AE.title);
+    await page.goto("/saudi/search?location=Riyadh");
+    await expect(page.locator("main")).toContainText(SA.title);
+    await page.goto("/saudi/search?location=Jeddah");
+    await expect(page.locator("main")).not.toContainText(SA.title);
+  });
+
+  test("Saudi listing: riyals, square metres, REGA advertising licence, FAL licence, home finance with RETT", async ({ page }) => {
+    await page.goto(`/property/${SA.slug}`);
+    const main = page.locator("main");
+    await expect(main).toContainText("SAR 3.2M");
+    await expect(main).toContainText("sqm");
+    await expect(main).toContainText("REGA advertising licence");
+    await expect(main).toContainText("7200012345");
+    await expect(main).toContainText("REGA FAL 1100012345");
+    await expect(main).toContainText("Open to non-Saudi buyers");
+    await expect(main).toContainText("Real estate transaction tax (5%)");
+    await expect(main).toContainText("Non-Saudi fee (2%)"); // Riyadh, for a resident (the default)
+    await expect(main).not.toContainText("₱");
+    await expect(main.getByRole("link", { name: /Viber/ })).toHaveCount(0);
+  });
+
+  test("Saudi pages: home, calculator and pricing in riyals and US dollars", async ({ page }) => {
+    await page.goto("/saudi");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Find your home in Saudi Arabia");
+    await expect(page.getByRole("navigation", { name: "Saudi Arabia listings" })).toContainText("Home finance");
+    await page.goto("/saudi/calculator");
+    await page.getByLabel("You are").selectOption("NON_RESIDENT");
+    await expect(page.locator("main")).toContainText("Usually a cash purchase");
+    await page.getByLabel("You are").selectOption("SAUDI");
+    await expect(page.locator("main")).toContainText("Up to 90% financing");
+    await expect(page.locator("main")).not.toContainText("Non-Saudi fee");
+    await page.goto("/saudi/pricing");
+    await expect(page.locator("main")).toContainText("Saudi VAT of 15%");
+    await expect(page.locator("main")).toContainText("REGA FAL brokerage licence");
+    await expect(page.locator("footer")).toContainText("REGA electronic real estate platform licence (FAL) 7000000001");
+  });
+
+  test("a Saudi listing needs its REGA advertising licence to stay live, and a Saudi-licensed broker", async () => {
+    await expect(sql(`UPDATE "Property" SET "adPermitNumber" = NULL WHERE id = 'p_sa'`)).rejects.toThrow(/REGA advertising licence number before they go live/);
+    await expect(sql(`UPDATE "Property" SET "agentId" = 'a_new' WHERE id = 'p_sa'`)).rejects.toThrow(/needs an agent licensed in that country/);
+    await expect(sql(`UPDATE "Property" SET "agentId" = 'a_saudi' WHERE id = 'p_ae'`)).rejects.toThrow(/needs an agent licensed in that country/);
+    await expect(sql(`INSERT INTO "Agent"(id, "userId", "licenseType", "displayName", mobile, "updatedAt") VALUES ('a_nofal', 'u_unlinked', 'SA_BROKER', 'No Licence', '+966500000002', now())`)).rejects.toThrow(/agent_license_fields/);
   });
 
   test("Philippine listing: pesos, square metres, PRC licence, Viber and WhatsApp", async ({ page }) => {

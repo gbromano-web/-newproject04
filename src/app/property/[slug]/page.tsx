@@ -12,9 +12,10 @@ import { PhListingCard } from "@/components/ph/ph-listing-card";
 import { PhMap } from "@/components/ph/ph-map";
 import { PropertyGallery } from "@/components/ph/property-gallery";
 import { UaeMortgageCalculator } from "@/components/uae/mortgage-calculator";
+import { SaMortgageCalculator } from "@/components/saudi/mortgage-calculator";
 import { currencyOf, formatArea, formatBedrooms, formatListingPrice, formatMoney, formatPricePerArea, formatTurnover } from "@/lib/ph/format";
 import { LISTINGS, TITLE_TYPE_LABEL, agentOf, publicAgent, withoutContact, type NearbyPlace, type PhListing } from "@/lib/ph/listings";
-import { marketOf } from "@/lib/markets";
+import { isLive, marketOf } from "@/lib/markets";
 import { RememberMarket } from "@/components/market-nav";
 import { SAMPLE_DATA } from "@/lib/ph/preview";
 import { getListing, similarListings } from "@/lib/server/listings-repo";
@@ -29,7 +30,7 @@ export function generateStaticParams() {
 
 function summary(l: PhListing) {
   const m = marketOf(l.country);
-  const plot = m.code === "AE" ? "plot" : "lot";
+  const plot = m.plotWord;
   const size = l.floorAreaSqm ? formatArea(l.floorAreaSqm, l.country) : l.lotAreaSqm ? `${formatArea(l.lotAreaSqm, l.country)} ${plot}` : "";
   const beds = l.bedrooms !== undefined ? `${formatBedrooms(l.bedrooms)} ` : "";
   return `${beds}${m.propertyTypeLabel[l.propertyType].toLowerCase()}, ${m.listingTypeLabel[l.listingType].toLowerCase()} in ${l.locationLabel}. ${formatListingPrice(l)}${size ? `, ${size}` : ""}.`;
@@ -85,10 +86,12 @@ function jsonLd(l: PhListing) {
 
 export default async function PropertyPage(props: PageProps<"/property/[slug]">) {
   const l = await getListing((await props.params).slug);
-  if (!l) notFound();
+  if (!l || !isLive(l.country)) notFound(); // a market that is switched off (Saudi Arabia before its licence) shows nothing
   const agent = agentOf(l);
   const m = marketOf(l.country);
   const ae = m.code === "AE";
+  const sa = m.code === "SA";
+  const gulf = m.code !== "PH";
   const currency = currencyOf(l);
   const area = l.propertyType === "LOT_ONLY" || l.propertyType === "AGRICULTURAL" ? l.lotAreaSqm : l.floorAreaSqm ?? l.lotAreaSqm;
   const forSale = l.listingType !== "RENT";
@@ -99,8 +102,8 @@ export default async function PropertyPage(props: PageProps<"/property/[slug]">)
     { icon: Building2, label: "Property type", value: m.propertyTypeLabel[l.propertyType] },
     l.bedrooms !== undefined && { icon: BedDouble, label: "Bedrooms", value: formatBedrooms(l.bedrooms) },
     l.bathrooms !== undefined && { icon: Bath, label: "Bathrooms", value: String(l.bathrooms) },
-    l.floorAreaSqm && { icon: Ruler, label: ae ? "Built-up area" : "Floor area", value: formatArea(l.floorAreaSqm, l.country) },
-    l.lotAreaSqm && { icon: LandPlot, label: ae ? "Plot area" : "Lot area", value: formatArea(l.lotAreaSqm, l.country) },
+    l.floorAreaSqm && { icon: Ruler, label: gulf ? "Built-up area" : "Floor area", value: formatArea(l.floorAreaSqm, l.country) },
+    l.lotAreaSqm && { icon: LandPlot, label: gulf ? "Plot area" : "Lot area", value: formatArea(l.lotAreaSqm, l.country) },
     l.parking !== undefined && { icon: Car, label: "Parking", value: l.parking === 0 ? "None" : `${l.parking} slot${l.parking > 1 ? "s" : ""}` },
     l.furnishing && { icon: Sofa, label: "Furnishing", value: l.furnishing },
     forSale && area && { icon: CircleDollarSign, label: `Price per ${m.areaUnit}`, value: formatPricePerArea(l.price, area, l.country) },
@@ -113,7 +116,7 @@ export default async function PropertyPage(props: PageProps<"/property/[slug]">)
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd(l)).replace(/</g, "\\u003c") }} />
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1 py-5 text-sm text-ink-soft">
-          <Link href={m.home} className="hover:text-sea-900">{ae ? "UAE" : "Home"}</Link>
+          <Link href={m.home} className="hover:text-sea-900">{ae ? "UAE" : sa ? "Saudi Arabia" : "Home"}</Link>
           <ChevronRight className="size-3.5" />
           <Link href={`${m.search}?type=${typePath}`} className="hover:text-sea-900">{m.listingTypeLabel[l.listingType]}</Link>
           <ChevronRight className="size-3.5" />
@@ -133,7 +136,7 @@ export default async function PropertyPage(props: PageProps<"/property/[slug]">)
             <header>
               <div className="flex flex-wrap gap-2">
                 <span className="rounded-full bg-mist px-3 py-1 text-xs font-semibold text-sea-900">{m.listingTypeLabel[l.listingType]}</span>
-                {l.listingType === "PRE_SELLING" && <span className="rounded-full bg-sea-900 px-3 py-1 text-xs font-semibold text-white">{ae ? "Handover" : "Turnover"} {formatTurnover(l.turnoverQuarter, l.turnoverYear)}</span>}
+                {l.listingType === "PRE_SELLING" && <span className="rounded-full bg-sea-900 px-3 py-1 text-xs font-semibold text-white">{gulf ? "Handover" : "Turnover"} {formatTurnover(l.turnoverQuarter, l.turnoverYear)}</span>}
                 {l.listingType === "FORECLOSED" && <span className="rounded-full bg-coral-600 px-3 py-1 text-xs font-semibold text-white">Foreclosed by {l.foreclosingInstitution}</span>}
                 {l.foreignBuyerEligible && forSale && <span className="flex items-center gap-1 rounded-full bg-lagoon-50 px-3 py-1 text-xs font-semibold text-lagoon-700"><Globe2 className="size-3.5" /> {m.ownershipBadge}</span>}
               </div>
@@ -143,7 +146,7 @@ export default async function PropertyPage(props: PageProps<"/property/[slug]">)
                 <p className="price text-4xl font-bold text-sea-950">{formatListingPrice(l)}</p>
                 <ConvertedPrice amount={l.price} from={currency} className="price text-lg font-medium text-ink-soft" />
               </div>
-              {ae && l.adPermit && (
+              {gulf && l.adPermit && (
                 <p className="mt-2 text-sm text-ink-soft">
                   {l.adPermitLabel ?? "Advertising permit"} <span className="price font-semibold text-ink">{l.adPermit}</span>
                 </p>
@@ -169,12 +172,14 @@ export default async function PropertyPage(props: PageProps<"/property/[slug]">)
               <section className="rounded-3xl bg-sand-50 p-6 ring-1 ring-sand-200 sm:p-8">
                 <h2 className="text-2xl font-bold text-sea-950">Payment terms</h2>
                 <dl className="mt-5 grid gap-5 sm:grid-cols-3">
-                  <div><dt className="text-sm text-ink-soft">{ae ? "Booking amount" : "Reservation fee"}</dt><dd className="price mt-1 text-lg font-semibold">{formatMoney(l.reservationFee ?? 0, currency, { compact: false })}</dd></div>
-                  <div><dt className="text-sm text-ink-soft">{ae ? "During construction" : "Downpayment"}</dt><dd className="price mt-1 text-lg font-semibold">{l.downpaymentPercent}% over {l.downpaymentMonths} months</dd><dd className="price text-sm text-ink-soft">about {formatMoney(Math.round((l.price * (l.downpaymentPercent ?? 0)) / 100 / (l.downpaymentMonths ?? 1)), currency, { compact: false })} a month</dd></div>
-                  <div><dt className="text-sm text-ink-soft">{ae ? "On handover" : "Balance on turnover"}</dt><dd className="price mt-1 text-lg font-semibold">{100 - (l.downpaymentPercent ?? 0)}%, {formatTurnover(l.turnoverQuarter, l.turnoverYear)}</dd></div>
+                  <div><dt className="text-sm text-ink-soft">{gulf ? "Booking amount" : "Reservation fee"}</dt><dd className="price mt-1 text-lg font-semibold">{formatMoney(l.reservationFee ?? 0, currency, { compact: false })}</dd></div>
+                  <div><dt className="text-sm text-ink-soft">{gulf ? "During construction" : "Downpayment"}</dt><dd className="price mt-1 text-lg font-semibold">{l.downpaymentPercent}% over {l.downpaymentMonths} months</dd><dd className="price text-sm text-ink-soft">about {formatMoney(Math.round((l.price * (l.downpaymentPercent ?? 0)) / 100 / (l.downpaymentMonths ?? 1)), currency, { compact: false })} a month</dd></div>
+                  <div><dt className="text-sm text-ink-soft">{gulf ? "On handover" : "Balance on turnover"}</dt><dd className="price mt-1 text-lg font-semibold">{100 - (l.downpaymentPercent ?? 0)}%, {formatTurnover(l.turnoverQuarter, l.turnoverYear)}</dd></div>
                 </dl>
                 <p className="mt-5 text-xs text-ink-soft">
-                  {ae
+                  {sa
+                    ? "Before paying, check that the project holds a Wafi off-plan sales licence from REGA and that payments go to the project's escrow account."
+                    : ae
                     ? "Before paying, check that the project is registered with the emirate's land department and that payments go to the project's escrow account."
                     : <>Ask the agent for the project&apos;s DHSUD License to Sell number before paying a reservation fee.</>}
                 </p>
@@ -224,17 +229,17 @@ export default async function PropertyPage(props: PageProps<"/property/[slug]">)
               {l.nearby.length > 0 && <p className="mt-3 text-xs text-ink-soft">Distances are approximate, in a straight line.</p>}
             </section>
 
-            {forSale && (ae ? <UaeMortgageCalculator price={l.price} emirate={l.province} offPlan={l.listingType === "PRE_SELLING"} /> : <AmortizationCalculator price={l.price} />)}
+            {forSale && (ae ? <UaeMortgageCalculator price={l.price} emirate={l.province} offPlan={l.listingType === "PRE_SELLING"} /> : sa ? <SaMortgageCalculator price={l.price} city={l.province} /> : <AmortizationCalculator price={l.price} />)}
 
             <section className="rounded-3xl bg-mist p-6 sm:p-8">
               <h2 className="flex items-center gap-2 text-lg font-bold text-sea-950"><FileText className="size-5" /> Listing details</h2>
               <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-3">
                 <div><dt className="text-ink-soft">Reference</dt><dd className="mt-0.5 font-semibold">GSP-{l.id.toUpperCase()}</dd></div>
                 <div><dt className="text-ink-soft">Listed on</dt><dd className="mt-0.5 font-semibold">{new Date(l.listedAt).toLocaleDateString(m.locale, { day: "numeric", month: "long", year: "numeric" })}</dd></div>
-                {!ae && l.titleType && <div><dt className="text-ink-soft">Title</dt><dd className="mt-0.5 font-semibold">{TITLE_TYPE_LABEL[l.titleType]}</dd></div>}
-                {ae && l.adPermit && <div><dt className="text-ink-soft">{l.adPermitLabel ?? "Advertising permit"}</dt><dd className="price mt-0.5 font-semibold">{l.adPermit}</dd></div>}
-                {ae && <div><dt className="text-ink-soft">Broker</dt><dd className="mt-0.5 font-semibold">{agent.name}, {agent.license}</dd></div>}
-                {ae && agent.office && <div><dt className="text-ink-soft">Brokerage</dt><dd className="mt-0.5 font-semibold">{agent.agency}, {agent.office}</dd></div>}
+                {!gulf && l.titleType && <div><dt className="text-ink-soft">Title</dt><dd className="mt-0.5 font-semibold">{TITLE_TYPE_LABEL[l.titleType]}</dd></div>}
+                {gulf && l.adPermit && <div><dt className="text-ink-soft">{l.adPermitLabel ?? "Advertising permit"}</dt><dd className="price mt-0.5 font-semibold">{l.adPermit}</dd></div>}
+                {gulf && <div><dt className="text-ink-soft">Broker</dt><dd className="mt-0.5 font-semibold">{agent.name}, {agent.license}</dd></div>}
+                {gulf && agent.office && <div><dt className="text-ink-soft">Brokerage</dt><dd className="mt-0.5 font-semibold">{agent.agency}, {agent.office}</dd></div>}
               </dl>
             </section>
           </div>

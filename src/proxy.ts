@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { SAMPLE_DATA } from "@/lib/ph/preview";
+import { MARKETS, isLive } from "@/lib/markets";
 import { AUTH_COOKIE_OPTIONS, authFetch, supabaseConfig } from "@/lib/server/supabase-config";
 
 /**
@@ -111,10 +112,11 @@ const CRAWLER = /bot|crawl|spider|slurp|facebookexternalhit|whatsapp|telegram|pr
 
 function homeByLocation(req: NextRequest): NextResponse {
   const choice = req.cookies.get("gsp_country")?.value;
-  const country = choice === "PH" || choice === "AE" ? choice : CRAWLER.test(req.headers.get("user-agent") ?? "") ? "PH" : req.headers.get("x-vercel-ip-country")?.toUpperCase();
-  if (country !== "AE") return NextResponse.next();
+  const country = isLive(choice) ? choice : CRAWLER.test(req.headers.get("user-agent") ?? "") ? "PH" : req.headers.get("x-vercel-ip-country")?.toUpperCase();
+  // Saudi visitors go to /saudi only once that market is switched on (isLive)
+  if (!isLive(country) || country === "PH") return NextResponse.next();
   const to = req.nextUrl.clone();
-  to.pathname = "/uae";
+  to.pathname = MARKETS[country].home;
   const res = NextResponse.redirect(to, 307);
   res.headers.set("cache-control", "private, no-store");
   return res;

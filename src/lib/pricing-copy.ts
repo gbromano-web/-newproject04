@@ -1,0 +1,12 @@
+import { LIVE_COUNTRIES, MARKETS, type CountryCode } from "@/lib/markets";
+import { VAT } from "@/lib/plans";
+
+/** Wording on the pricing pages that differs by country. */
+export const PRICING_COPY: Record<CountryCode, { licence: string; vat: string; money: string; buyers: string; brokersOnly: boolean }> = {
+  PH: { licence: "PRC licence or DHSUD accreditation", vat: `Philippine VAT of ${VAT.PH}%`, money: "pesos", buyers: "in the Philippines and abroad", brokersOnly: false },
+  AE: { licence: "broker registration (BRN) with the emirate's regulator", vat: `UAE VAT of ${VAT.AE}%`, money: "dirhams", buyers: "in the UAE and abroad", brokersOnly: true },
+  SA: { licence: "REGA FAL brokerage licence", vat: `Saudi VAT of ${VAT.SA}%`, money: "riyals", buyers: "in Saudi Arabia and abroad", brokersOnly: true },
+};
+
+/** The other live markets, for the "Prices for …" links. */
+export const otherMarkets = (country: CountryCode) => LIVE_COUNTRIES.filter((c) => c !== country).map((c) => MARKETS[c]);

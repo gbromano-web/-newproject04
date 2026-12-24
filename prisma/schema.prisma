@@ -134,12 +134,14 @@ enum LicenseType {
   REAL_ESTATE_BROKER // PRC-licensed broker
   REAL_ESTATE_SALESPERSON // DHSUD-accredited, works under a supervising broker
   UAE_BROKER // registered with the emirate's regulator (RERA/DLD, ADREC, SRERD, ARRA, RAK...)
+  SA_BROKER // FAL licence from the Real Estate General Authority (REGA), Saudi Arabia
 }
 
 /// Market a location (and so a listing) belongs to
 enum Country {
   PH
   AE
+  SA
 }
 
 enum VerificationStatus {
@@ -393,6 +395,8 @@ model Agent {
   uaeRegulator                 String?
   uaeBrokerNumber              String?
   uaeOfficeNumber              String?
+  // Saudi Arabia: REGA FAL licence number (brokerage and marketing)
+  falLicenseNumber             String?                @unique
   salespersons                 Agent[]            @relation("BrokerSalespersons")
   licenseDocKey                String? // uploaded PRC ID / DHSUD certificate, private bucket
   verification                 VerificationStatus @default(PENDING)
