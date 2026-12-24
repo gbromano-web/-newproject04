@@ -5,6 +5,7 @@ import { db } from "../db";
 import {
   type Actor, type AgentStatus, ListingError, MAX_PHOTOS, countryOfLicence, createListing, setStatus, updateListing, validate,
 } from "../listing-editor";
+import { OVER_LIMIT_GRACE_DAYS, effectivePlan } from "../billing";
 import { log } from "../request";
 import { CrmError, type CrmListing, type PublicListing } from "./client";
 import { type Connection, clientFor, crmProblem, lock, unlock } from "./connection";
@@ -128,13 +129,13 @@ async function saveDetails(connection: Connection, row: Row | null, l: PublicLis
 }
 
 /** Puts one listing on the site, or takes it off. Returns what to tell the CRM, or null when nothing changed since last time. */
-async function saveListing(connection: Connection, l: CrmListing, agents: Covered[], places: Place[], country: CountryCode): Promise<{ outcome: Outcome; done: () => Promise<void> } | null> {
+async function saveListing(connection: Connection, l: CrmListing, agents: Covered[], places: Place[], country: CountryCode, limit: number): Promise<{ outcome: Outcome; done: () => Promise<void> } | null> {
   const row = await findRow(connection, l.id, agents.map((a) => a.id));
   const state = l.state;
   // Someone who is not under this licence cannot advertise here, so the broker answers for the listing
   const agent = (state !== "removed" && agents.find((a) => a.email === l.agent?.email.toLowerCase())) || agents[0];
   const wanted: AgentStatus = state === "published" ? "ACTIVE" : state === "sold" ? "SOLD" : state === "rented" ? "RENTED" : "PAUSED";
-  const actor: Actor = { agentId: row?.agentId ?? agent.id, userId: agent.userId, country, ipHash: "crm", verified: agent.verification === "VERIFIED" };
+  const actor: Actor = { agentId: row?.agentId ?? agent.id, userId: agent.userId, country, ipHash: "crm", verified: agent.verification === "VERIFIED", ownLimit: false };
   const hash = createHash("sha256").update(JSON.stringify([l, agent.id, agent.verification])).digest("hex");
   if (row?.crmHash === hash && row.status === wanted) return null;
   // Remembered only after the CRM has heard about it, so a failed report is repeated by the nightly full read
@@ -151,11 +152,14 @@ async function saveListing(connection: Connection, l: CrmListing, agents: Covere
     return { outcome: { state: "rejected", message: "Go Search Property took this listing down. Contact the site's team." }, done: async () => {} };
   }
   try {
+    if (row?.status !== "ACTIVE" && (await liveOf(agents)) >= limit) {
+      throw new Refused(`Your plan includes ${limit} live listings on Go Search Property. Pause one, or change your plan.`);
+    }
     const id = await saveDetails(connection, row, l, agent, country, places);
     const result = await setStatus({ ...actor, agentId: agent.id }, id, "ACTIVE");
     if (result === "missing") throw new Error("the listing disappeared");
     if (result === "no_photos") throw new Refused("Add at least one photo.");
-    if (typeof result === "object") throw new Refused(`The ${result.plan} plan on Go Search Property includes ${result.limit} live listings. Pause one, or change the plan there.`);
+    if (typeof result === "object") throw new Error("unexpected limit");
     if (!actor.verified) return { outcome: { state: "in_review", message: "It appears once the agent's licence is checked." }, done: () => done(id) };
     const { rows } = await db()!.query<{ slug: string }>(`SELECT slug FROM "Property" WHERE id = $1`, [id]);
     return { outcome: { state: "live", url: `${site()}/property/${rows[0].slug}` }, done: () => done(id) };
@@ -166,6 +170,41 @@ async function saveListing(connection: Connection, l: CrmListing, agents: Covere
     if (now?.status === "ACTIVE") await setStatus({ ...actor, agentId: now.agentId }, now.id, "PAUSED");
     return { outcome: { state: "rejected", message: e.message }, done: async () => {} };
   }
+}
+
+/** Live listings of everyone under the connection, wherever they were written. */
+async function liveOf(agents: Covered[]): Promise<number> {
+  const { rows } = await db()!.query<{ n: number }>(
+    `SELECT count(*)::int AS n FROM "Property" WHERE "agentId" = ANY ($1) AND status = 'ACTIVE' AND "publishedAt" IS NOT NULL AND ("expiresAt" IS NULL OR "expiresAt" > now())`,
+    [agents.map((a) => a.id)],
+  );
+  return rows[0].n;
+}
+
+/** The CRM subscription decides. A plan bought here earlier, or the launch offer, still counts when it gives more. */
+async function readLimit(connection: Connection, agent: Covered, country: CountryCode, account: { plan: string; listings: number }): Promise<number> {
+  const own = await effectivePlan(agent.id, country, agent.verification === "VERIFIED");
+  const limit = Math.max(account.listings, own.plan.listings);
+  await db()!.query(`UPDATE "CrmConnection" SET "planName" = $2, "listingLimit" = $3 WHERE id = $1`, [connection.id, account.plan, limit]);
+  return limit;
+}
+
+/** After a smaller plan: the same days of grace as in enforce_plan_limits(), then the newest listings are paused. Runs once a day. */
+async function enforceLimit(connection: Connection, limit: number): Promise<number> {
+  const { rows } = await db()!.query<{ since: Date | null; due: boolean }>(
+    `UPDATE "CrmConnection" c SET "overLimitSince" = CASE WHEN live.n > $2 THEN COALESCE(c."overLimitSince", now()) END
+       FROM (SELECT count(*) AS n FROM "Property" WHERE "crmConnectionId" = $1 AND status = 'ACTIVE') live
+      WHERE c.id = $1 RETURNING c."overLimitSince" AS since, c."overLimitSince" <= now() - make_interval(days => $3) AS due`,
+    [connection.id, limit, OVER_LIMIT_GRACE_DAYS],
+  );
+  if (!rows[0]?.due) return 0;
+  const { rowCount } = await db()!.query(
+    `UPDATE "Property" SET status = 'PAUSED', "crmHash" = NULL, "updatedAt" = now()
+      WHERE id IN (SELECT id FROM "Property" WHERE "crmConnectionId" = $1 AND status = 'ACTIVE' ORDER BY "publishedAt", id OFFSET $2)`,
+    [connection.id, limit],
+  );
+  log("info", "crm.paused_over_limit", { connectionId: connection.id, limit, paused: rowCount });
+  return rowCount ?? 0;
 }
 
 /** Listings that a complete read did not mention no longer exist in the CRM. */
@@ -188,6 +227,7 @@ export async function syncConnection(id: string, deadline: number): Promise<Sync
     const country = countryOfLicence(agents[0].licenseType);
     const places = await placesIn(country);
     const crm = clientFor(connection);
+    const limit = await readLimit(connection, agents[0], country, await crm.account());
     if (!connection.fullStartedAt && (!connection.fullSyncAt || Date.now() - connection.fullSyncAt.getTime() > FULL_READ_HOURS * 3_600_000)) {
       const { rows } = await db()!.query<{ at: Date }>(`UPDATE "CrmConnection" SET cursor = NULL, "fullStartedAt" = now() WHERE id = $1 RETURNING "fullStartedAt" AS at`, [id]);
       connection.cursor = null;
@@ -197,7 +237,7 @@ export async function syncConnection(id: string, deadline: number): Promise<Sync
       const page = await crm.listings(connection.cursor, 20);
       for (const listing of page.listings) {
         try {
-          const saved = await saveListing(connection, listing, agents, places, country);
+          const saved = await saveListing(connection, listing, agents, places, country, limit);
           if (saved) {
             result.changed = true;
             await crm.report(listing.id, saved.outcome.state, { url: saved.outcome.url, message: saved.outcome.message });
@@ -215,6 +255,7 @@ export async function syncConnection(id: string, deadline: number): Promise<Sync
       if (!page.hasMore) {
         if (connection.fullStartedAt) {
           if (await pauseUnseen(connection)) result.changed = true;
+          if (await enforceLimit(connection, limit)) result.changed = true;
           await db()!.query(`UPDATE "CrmConnection" SET "fullSyncAt" = now(), "fullStartedAt" = NULL WHERE id = $1`, [id]);
         }
         break;

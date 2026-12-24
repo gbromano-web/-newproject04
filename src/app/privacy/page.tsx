@@ -36,7 +36,7 @@ const sections: [string, React.ReactNode][] = [
   [
     "Who we share it with",
     <>
-      Only the licensed agent or agency handling the listing, and the service providers that run the site for us under contract: Vercel (website hosting), Supabase (database, sign-in and photo storage, in Ireland) and, for agents on a paid plan, Stripe (card payments and invoices). We do not sell your data or use it for advertising.
+      Only the licensed agent or agency handling the listing, and the service providers that run the site for us under contract: Vercel (website hosting), Supabase (database, sign-in and photo storage, in Ireland) and, for agents on a paid plan, Stripe (card payments and invoices). When an agent manages their listings in our CRM, your inquiry is passed to it, so that they can answer you there. We do not sell your data or use it for advertising.
     </>,
   ],
   [

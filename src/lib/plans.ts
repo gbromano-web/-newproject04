@@ -135,3 +135,48 @@ export function planPrice(amount: number, _country?: CountryCode): string {
   if (amount === 0) return "Free";
   return `$${amount.toLocaleString("en-US")}`;
 }
+
+// ─── One price list with the CRM ─────────────────────────────────────────────
+
+/**
+ * The shared plans of this site and the CRM, per person a month, shown when
+ * ONE_PRICE_LIST=1 (docs/PLAYBOOK.md 3.25). They are paid in the CRM, whose Stripe
+ * prices decide what is charged: change both together. Listing limits: the CRM's
+ * src/server/entitlements.ts.
+ */
+export interface SharedPlan {
+  id: "pro" | "business";
+  name: string;
+  tagline: string;
+  price: Record<CountryCode, number>;
+  /** Live listings on this site, per person. */
+  listings: number;
+  highlight?: boolean;
+  cta: { label: string; href: string };
+  includes: string[];
+}
+
+/** Everyone starts with this, without a card: everything in Business. The CRM decides it, in the same file. */
+export const TRIAL = { days: 7, people: 3, listings: 25 };
+
+export const SHARED_PLANS: SharedPlan[] = [
+  {
+    id: "pro",
+    name: "Pro",
+    tagline: "For agents and teams who sell every week",
+    price: { PH: 19, AE: 59 },
+    listings: 25,
+    highlight: true,
+    cta: { label: `Try free for ${TRIAL.days} days`, href: "/agent/sign-up" },
+    includes: ["Verified licence badge", "Inquiries straight to your CRM", "Unlimited contacts and lead forms", "Email, WhatsApp and SMS from the CRM", "Follow-up sequences and 10 automations", "Connect your own website too"],
+  },
+  {
+    id: "business",
+    name: "Business",
+    tagline: "For brokerages that need control",
+    price: { PH: 35, AE: 99 },
+    listings: 50,
+    cta: { label: `Try free for ${TRIAL.days} days`, href: "/agent/sign-up" },
+    includes: ["Everything in Pro", "Unlimited automations", "Audit log of every change"],
+  },
+];

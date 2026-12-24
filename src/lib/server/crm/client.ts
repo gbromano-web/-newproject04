@@ -138,6 +138,8 @@ export function crmClient(address: string, key: string) {
     /** Tells the CRM what became of a listing, so that agents see it there. */
     report: (listingId: string, state: "in_review" | "live" | "rejected" | "removed", extra: { url?: string; message?: string } = {}) =>
       call<{ ok: true }>("PUT", `/listings/${listingId}/status`, { state, ...extra }),
+    /** The plan of the workspace. `listings` is how many it may have live on the property portal. */
+    account: () => call<{ workspace: string; plan: string; listings: number }>("GET", "/account"),
     sendLead: (lead: CrmLead) => call<{ contactId: string; opportunityId: string | null; isNew: boolean }>("POST", "/leads", lead),
   };
 }

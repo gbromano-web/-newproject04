@@ -58,7 +58,7 @@ function sampleDashboard(req: NextRequest) {
 
 async function agentArea(req: NextRequest) {
   const path = req.nextUrl.pathname;
-  const needsSession = path.startsWith("/dashboard") || path.startsWith("/admin") || path === "/agent/set-password";
+  const needsSession = path.startsWith("/dashboard") || path.startsWith("/admin") || path.startsWith("/oauth/") || path === "/agent/set-password";
   if (!needsSession) {
     // Sign-in and password-reset pages need no session check; skip the call to the Auth server
     const open = NextResponse.next();
@@ -90,7 +90,7 @@ async function agentArea(req: NextRequest) {
   if (!data.user) {
     const to = req.nextUrl.clone();
     to.pathname = "/agent/sign-in";
-    to.search = path.startsWith("/dashboard") ? `?next=${encodeURIComponent(path + req.nextUrl.search)}` : "";
+    to.search = path.startsWith("/dashboard") || path.startsWith("/oauth/") ? `?next=${encodeURIComponent(path + req.nextUrl.search)}` : "";
     const redirect = NextResponse.redirect(to);
     res.cookies.getAll().forEach((c) => redirect.cookies.set(c));
     redirect.headers.set("cache-control", "no-store");
@@ -127,5 +127,5 @@ export function proxy(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/", "/dashboard", "/dashboard/:path*", "/admin/:path*", "/agent/:path*"],
+  matcher: ["/", "/dashboard", "/dashboard/:path*", "/admin/:path*", "/oauth/:path*", "/agent/:path*"],
 };

@@ -1,13 +1,15 @@
+import { createHash, randomBytes } from "node:crypto";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { findPlace, toValues, type Place } from "../../src/lib/server/crm/mapping";
 import type { CrmLead, PublicListing } from "../../src/lib/server/crm/client";
 import { ACCOUNTS, authServer, expect, resetState, signIn, sql, test } from "./support/helpers";
-import { BASE_URL, CRM_PORT } from "./support/ports";
+import { BASE_URL, CRM_PORT, PORTAL_SECRET } from "./support/ports";
 
 /**
  * The connection to the owner's CRM (playbook 3.25), against a stand-in that
  * answers like the CRM's website API: listings come in, inquiries go out.
+ * Its /connect page agrees at once; in the CRM the person signs in and confirms.
  */
 
 const KEY = `crm_${"k".repeat(43)}`;
@@ -20,6 +22,8 @@ const crm = {
   leads: [] as CrmLead[],
   down: false,
   keys: [KEY],
+  account: { plan: "Pro", listings: 25 },
+  codes: new Map<string, string>(), // one-time code -> challenge
 };
 const server = http.createServer((req, res) => {
   const chunks: Buffer[] = [];
@@ -27,9 +31,23 @@ const server = http.createServer((req, res) => {
   req.on("end", () => {
     const url = new URL(req.url!, "http://crm");
     const send = (status: number, body: unknown) => res.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify(body));
+    const bearer = (req.headers.authorization ?? "").replace("Bearer ", "");
+    if (url.pathname === "/connect") {
+      const code = randomBytes(32).toString("base64url");
+      crm.codes.set(code, url.searchParams.get("challenge")!);
+      return res.writeHead(303, { location: `${BASE_URL}/dashboard/crm/connected?code=${code}` }).end();
+    }
     if (crm.down) return send(503, { error: { message: "Down" } });
-    if (!crm.keys.includes((req.headers.authorization ?? "").replace("Bearer ", ""))) return send(401, { error: { message: "This key is not valid." } });
     const body = chunks.length ? JSON.parse(Buffer.concat(chunks).toString()) : null;
+    if (url.pathname === "/api/site/v1/connect") {
+      if (bearer !== PORTAL_SECRET) return send(401, { error: { message: "No" } });
+      const challenge = crm.codes.get(body.code);
+      crm.codes.delete(body.code);
+      if (!challenge || challenge !== createHash("sha256").update(body.verifier).digest("base64url") || body.country !== "PH") return send(400, { error: { message: "Late" } });
+      return send(200, { key: KEY });
+    }
+    if (!crm.keys.includes(bearer)) return send(401, { error: { message: "This key is not valid." } });
+    if (url.pathname === "/api/site/v1/account") return send(200, crm.account);
     if (url.pathname === "/api/site/v1/listings") {
       const from = Number(url.searchParams.get("cursor") ?? 0);
       const page = crm.listings.slice(from, from + Number(url.searchParams.get("limit")));
@@ -78,11 +96,11 @@ const cleanUp = async () => {
   await sql(`UPDATE "Agent" SET verification = 'VERIFIED' WHERE id = 'a_agent'`);
 };
 /** Connects through the page, as an agent does. */
-async function connect(page: import("@playwright/test").Page, key = KEY) {
+async function connect(page: import("@playwright/test").Page) {
   await signIn(page, ACCOUNTS.agent.email, ACCOUNTS.agent.password);
   await page.getByRole("link", { name: "Your CRM" }).click();
-  await page.getByLabel("Key from the CRM").fill(key);
-  await page.getByRole("button", { name: "Connect" }).click();
+  await page.getByRole("link", { name: "Connect the CRM" }).click();
+  await page.waitForURL("**/dashboard/crm");
 }
 
 test.beforeAll(async () => {
@@ -97,18 +115,18 @@ test.afterAll(async () => {
 test.beforeEach(async () => {
   await resetState();
   await cleanUp();
-  Object.assign(crm, { listings: [], leads: [], down: false, keys: [KEY] });
+  Object.assign(crm, { listings: [], leads: [], down: false, keys: [KEY], account: { plan: "Pro", listings: 25 } });
+  crm.codes.clear();
   crm.reports.clear();
 });
 
 test.describe("CRM connection", () => {
   test("listings arrive, follow changes, and cannot be edited on the site until the CRM is disconnected", async ({ page }) => {
     crm.listings = [listing(1), listing(2, { listingType: "rent", rentPeriod: "monthly", price: 55_000, details: [{ key: "deposit_months", label: "", value: 2 }] })];
-    await connect(page, `crm_${"x".repeat(43)}`);
-    await expect(page.getByText("The CRM does not know this key.")).toBeVisible();
-    await page.getByLabel("Key from the CRM").fill(KEY);
-    await page.getByRole("button", { name: "Connect" }).click();
+    await connect(page);
     await expect(page.getByRole("button", { name: "Update now" })).toBeVisible();
+    await expect(page.getByText("Pro, up to 25 live listings")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Open the CRM" })).toHaveAttribute("href", `http://127.0.0.1:${CRM_PORT}`);
 
     const first = await row(1);
     expect(first).toMatchObject({ st: "ACTIVE", agentId: "a_agent", bedrooms: 2, floorLevel: 21, priceNegotiable: true, showExactPin: false, photos: 1 });
@@ -142,15 +160,14 @@ test.describe("CRM connection", () => {
     await page.goto("/dashboard/crm");
     await page.getByRole("button", { name: "Disconnect" }).click();
     await page.getByRole("button", { name: "Disconnect the CRM" }).click();
-    await expect(page.getByLabel("Key from the CRM")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Connect the CRM" })).toBeVisible();
     await page.goto(`/dashboard/listings/${first.id}`);
     await expect(page.getByRole("button", { name: "Publish again" })).toBeVisible();
 
     // Connecting again finds the listings instead of copying them
     crm.listings = [listing(1)];
     await page.goto("/dashboard/crm");
-    await page.getByLabel("Key from the CRM").fill(KEY);
-    await page.getByRole("button", { name: "Connect" }).click();
+    await page.getByRole("link", { name: "Connect the CRM" }).click();
     await expect(page.getByRole("button", { name: "Update now" })).toBeVisible();
     expect(await sql(`SELECT 1 FROM "Property" WHERE "crmListingId" = $1`, [uuid(1)])).toHaveLength(1);
     expect((await row(1)).st).toBe("ACTIVE");
@@ -259,9 +276,73 @@ test.describe("CRM connection", () => {
     await page.getByRole("button", { name: "Update now" }).click();
     await expect(page.locator("main").getByText("The CRM no longer accepts this key.").first()).toBeVisible();
     expect((await run("Bearer wrong")).status).toBe(401);
+    crm.keys = [KEY];
+    await page.goto("/dashboard/crm");
+    await page.getByRole("link", { name: "Connect again" }).click();
+    await expect(page.getByText("The CRM no longer accepts this key.")).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Connect again" })).toHaveCount(0);
     await sql(`UPDATE "Agent" SET verification = 'PENDING' WHERE id = 'a_agent'`);
-    await page.getByRole("button", { name: "Update now" }).click();
-    await expect(page.getByText("You can connect your CRM once your licence is verified.")).toBeVisible();
+    await page.goto("/dashboard/crm/start");
+    await expect(page.getByText("You can connect the CRM once your licence is verified.")).toBeVisible();
+  });
+
+  test("only the browser that started can finish connecting, and a code works once", async ({ page }) => {
+    await signIn(page, ACCOUNTS.agent.email, ACCOUNTS.agent.password);
+    const connections = () => sql(`SELECT 1 FROM "CrmConnection"`);
+    const late = page.getByText("The connection was not finished in time. Please connect again.");
+
+    // A link with someone else's code: this browser never started, so it has no secret to show
+    const code = randomBytes(32).toString("base64url");
+    crm.codes.set(code, createHash("sha256").update("their secret").digest("base64url"));
+    await page.goto(`/dashboard/crm/connected?code=${code}`);
+    await expect(late).toBeVisible();
+    expect(crm.codes.has(code)).toBe(true); // not even sent on
+    expect(await connections()).toHaveLength(0);
+
+    // Started here, but the code belongs to another start
+    const context = page.context();
+    await context.request.get("/dashboard/crm/start", { maxRedirects: 0 });
+    await page.goto(`/dashboard/crm/connected?code=${code}`);
+    await expect(late).toBeVisible();
+    expect(await connections()).toHaveLength(0);
+
+    crm.down = true;
+    await page.getByRole("link", { name: "Connect the CRM" }).click();
+    await expect(page.getByText("The CRM could not be reached. Please try again in a minute.")).toBeVisible();
+    expect(await connections()).toHaveLength(0);
+  });
+
+  test("a smaller plan pauses the newest listings after 14 days, and a bigger one brings them back", async ({ page }) => {
+    // Without the launch offer: a paid site plan would also raise the limit, a free one includes 3
+    const n = 27;
+    crm.listings = Array.from({ length: n }, (_, i) => listing(i + 1, { publishedAt: `2026-12-${String(1 + Math.floor(i / 2)).padStart(2, "0")}T0${i % 2}:00:00.000Z` }));
+    crm.account = { plan: "Business", listings: 50 };
+    await connect(page);
+    await run();
+    const live = async () => (await sql<{ n: number }>(`SELECT count(*)::int AS n FROM "Property" WHERE "crmListingId" IS NOT NULL AND status = 'ACTIVE'`))[0].n;
+    expect(await live()).toBe(n);
+
+    const nightly = () => sql(`UPDATE "CrmConnection" SET "fullSyncAt" = now() - interval '2 days'`);
+    crm.account = { plan: "Pro", listings: 25 };
+    await nightly();
+    await run();
+    expect(await live()).toBe(n);
+    await sql(`UPDATE "CrmConnection" SET "overLimitSince" = now() - interval '15 days'`);
+    await nightly();
+    await run();
+    expect(await live()).toBe(25);
+
+    // One more is refused with the reason
+    crm.reports.clear();
+    crm.listings.push(listing(40));
+    await run();
+    expect(crm.reports.get(uuid(40))).toMatchObject({ state: "rejected" });
+    expect(crm.reports.get(uuid(40))!.message).toContain("25");
+
+    crm.account = { plan: "Business", listings: 50 };
+    await nightly();
+    await run();
+    expect(await live()).toBe(n + 1);
   });
 });
 

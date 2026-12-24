@@ -4,10 +4,13 @@ import { ArrowRight, BadgeCheck, Check, Minus, Sparkles } from "lucide-react";
 import { RememberMarket } from "@/components/market-nav";
 import { Flag } from "@/components/flags";
 import { MARKETS, type CountryCode } from "@/lib/markets";
+import { onePriceList } from "@/lib/server/crm/connection";
+import { SharedPricing } from "@/components/shared-pricing";
 import { LAUNCH_OFFER, PLANS, PLAN_CURRENCY, VAT, planPrice, type Plan } from "@/lib/plans";
 
 /** Agent plans for one country: /pricing (Philippines) and /uae/pricing. Prices come from src/lib/plans.ts. */
 export function PricingPage({ country }: { country: CountryCode }) {
+  if (onePriceList()) return <SharedPricing country={country} />;
   const plans = PLANS[country];
   const ae = country === "AE";
   const other: CountryCode = ae ? "PH" : "AE";

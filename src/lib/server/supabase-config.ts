@@ -15,11 +15,13 @@ export function supabaseConfig(): { url: string; key: string } | null {
 }
 
 /**
- * Where a signed-in agent may be sent after sign-in: a dashboard path only.
+ * Where a signed-in agent may be sent after sign-in: a dashboard path, or the CRM sign-in.
  * No "//" (another host), no backslashes (browsers read them as "/") and no
  * "." or ".." segments (which would climb out of /dashboard).
  */
 export function safeNext(next: unknown): string {
+  // Signing in to the CRM with this account starts at our consent page
+  if (typeof next === "string" && /^\/oauth\/consent\?authorization_id=[\w-]{1,100}$/.test(next)) return next;
   return typeof next === "string" &&
     /^\/dashboard(?:[/?#]|$)/.test(next) &&
     !next.includes("//") &&

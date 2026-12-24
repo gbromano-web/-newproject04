@@ -230,26 +230,26 @@ model User {
 // ═══ Locations: Region > Province > City/Municipality > Barangay / District ══
 
 model Location {
-  id           String                                       @id @default(cuid())
-  psgcCode     String?                                      @unique // Philippine Standard Geographic Code from PSA
-  name         String // "Taguig", "Bonifacio Global City"
-  displayName  String // "Bonifacio Global City, Taguig"
-  slug         String                                       @unique // "ncr/metro-manila/taguig/bonifacio-global-city"
-  level        LocationLevel
-  parentId     String?
-  parent       Location?                                    @relation("LocationTree", fields: [parentId], references: [id])
-  children     Location[]                                   @relation("LocationTree")
-  ancestorIds  String[] // materialised path, root first, for "everything in Taguig" filters
-  aliases      String[] // "BGC", "The Fort", "Fort Bonifacio" for autocomplete
-  isPopular    Boolean                                      @default(false) // shown as quick picks under the search box
-  country      Country                                      @default(PH)
+  id             String                                       @id @default(cuid())
+  psgcCode       String?                                      @unique // Philippine Standard Geographic Code from PSA
+  name           String // "Taguig", "Bonifacio Global City"
+  displayName    String // "Bonifacio Global City, Taguig"
+  slug           String                                       @unique // "ncr/metro-manila/taguig/bonifacio-global-city"
+  level          LocationLevel
+  parentId       String?
+  parent         Location?                                    @relation("LocationTree", fields: [parentId], references: [id])
+  children       Location[]                                   @relation("LocationTree")
+  ancestorIds    String[] // materialised path, root first, for "everything in Taguig" filters
+  aliases        String[] // "BGC", "The Fort", "Fort Bonifacio" for autocomplete
+  isPopular      Boolean                                      @default(false) // shown as quick picks under the search box
+  country        Country                                      @default(PH)
   /// UAE emirates whose regulator requires a permit on every listing ad:
   /// "DLD Trakheesi permit" (Dubai), "ADREC Madhmoun permit" (Abu Dhabi). Inherited by places inside.
   adPermitSystem String?
-  lat          Float?
-  lng          Float?
-  boundary     Unsupported("geometry(MultiPolygon, 4326)")?
-  listingCount Int                                          @default(0) // refreshed by a job
+  lat            Float?
+  lng            Float?
+  boundary       Unsupported("geometry(MultiPolygon, 4326)")?
+  listingCount   Int                                          @default(0) // refreshed by a job
 
   properties Property[]
   projects   Project[]
@@ -410,7 +410,7 @@ model Agent {
   languages      String[] @default(["English", "Filipino"])
   serviceAreaIds String[] // Location ids the agent covers
 
-  activeListingsCount Int      @default(0)
+  activeListingsCount Int @default(0)
 
   // Billing (Stripe). The plan an agent pays for; the launch offer and Starter are
   // worked out at request time (src/lib/server/billing.ts), not stored here.
@@ -423,19 +423,19 @@ model Agent {
   planCancelsAt        DateTime?
   overLimitSince       DateTime?
   pendingCheckoutId    String?
-  medianReplyMinutes  Int?
-  createdAt           DateTime @default(now())
-  updatedAt           DateTime @updatedAt
+  medianReplyMinutes   Int?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
 
-  properties Property[]
-  leads      Lead[]
+  properties    Property[]
+  leads         Lead[]
+  pushTokens    DevicePushToken[]
+  crmConnection CrmConnection?
 
+  @@unique([uaeRegulator, uaeBrokerNumber])
   @@index([agencyId])
   @@index([verification])
-  @@unique([uaeRegulator, uaeBrokerNumber])
   @@index([supervisingBrokerId])
-  pushTokens  DevicePushToken[]
-  crmConnection CrmConnection?
 }
 
 // ═══ Properties ══════════════════════════════════════════════════════════════
@@ -536,7 +536,7 @@ model Property {
   crmConnection   CrmConnection? @relation(fields: [crmConnectionId], references: [id], onDelete: SetNull)
   crmListingId    String?
   crmHash         String?
-  crmSeenAt       DateTime? @db.Timestamptz(3)
+  crmSeenAt       DateTime?      @db.Timestamptz(3)
 
   @@unique([crmConnectionId, crmListingId])
   @@index([crmListingId])
@@ -860,18 +860,21 @@ model DevicePushToken {
 
 /// An agent's connection to the owner's CRM (playbook 3.25)
 model CrmConnection {
-  id            String    @id
-  agentId       String    @unique
-  agent         Agent     @relation(fields: [agentId], references: [id], onDelete: Cascade)
-  keyEncrypted  String // AES-256-GCM with CRM_KEY_SECRET
-  keyHash       String    @unique
-  cursor        String?
-  lockedUntil   DateTime? @db.Timestamptz(3)
-  lastSyncAt    DateTime? @db.Timestamptz(3)
-  lastError     String?
-  fullStartedAt DateTime? @db.Timestamptz(3)
-  fullSyncAt    DateTime? @db.Timestamptz(3)
-  createdAt     DateTime  @default(now()) @db.Timestamptz(3)
+  id             String    @id
+  agentId        String    @unique
+  agent          Agent     @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  keyEncrypted   String // AES-256-GCM with CRM_KEY_SECRET
+  keyHash        String    @unique
+  cursor         String?
+  lockedUntil    DateTime? @db.Timestamptz(3)
+  lastSyncAt     DateTime? @db.Timestamptz(3)
+  lastError      String?
+  fullStartedAt  DateTime? @db.Timestamptz(3)
+  fullSyncAt     DateTime? @db.Timestamptz(3)
+  planName       String?
+  listingLimit   Int?
+  overLimitSince DateTime? @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @db.Timestamptz(3)
 
   properties Property[]
   deliveries CrmLeadDelivery[]
