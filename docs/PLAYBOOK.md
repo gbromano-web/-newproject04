@@ -536,33 +536,20 @@ What the site does in code:
 7. Publish, then check: `curl -s -o /dev/null -w "%{http_code}" -X POST https://gosearchproperty.com/api/stripe/webhook` still answers 503/400 (not a challenge page), and Logs show `billing.reconciled` the next morning.
 CLI equivalent: `vercel firewall managed-rulesets update ai-bots --group ai-crawlers --action deny --yes`, `... --group ai-assistants --action off --yes`, `vercel firewall managed-rulesets update bot-protection --action log --yes`, then `vercel firewall publish`.
 
-### 3.23 Leads CRM (`/dashboard/leads`)
-Rules in `src/lib/crm.ts` (shared) and `src/lib/server/crm.ts` (who sees what, every change). Migration `8_leads_crm` (live: `16_leads_crm`).
-- **Stages (simplified 8 Dec 2026):** New → Contacted → Viewing → Offer → Won / Lost. Spam is only in the Move menu (no chip; "All" leaves it out; a "Spam n" link appears when there is any). Rows in retired stages show as the nearest one (`LEGACY` in `src/lib/crm.ts`): Assigned → New; Unreachable, Qualified → Contacted; Site viewing, Briefing done → Viewing; Reserved → Offer. The list has 5 columns (Lead with listing and source, Stage, Responsible, Reply by, Last activity); consent, rating and complaints are on the lead page, rating and complaints under "More".
-- **Who sees what ("Viewing as"):**
-  - *Agent*: leads they are responsible for (`COALESCE("assignedAgentId", "agentId")` = them), with the buyer's email and mobile in full (the buyer sent them to this agent).
-  - *Team lead*: a broker sees their salespersons' leads (`supervisingBrokerId`) and, on a paid Brokerage plan (`plan = 'BROKER'`, status active/trialing/past_due), every verified agent's leads in their agency. Can reassign within the team and export.
-  - *Admin* (`ADMIN_EMAILS`): every lead; can reassign to any verified agent, export, and handle data requests.
-  - Anyone looking at **someone else's** lead sees `t•••@example.com` / `+63917 ••• ••77`. "Show contact details" shows them for 10 minutes and records `contact_revealed` in the lead's history plus `lead.contact_revealed` in AuditLog.
-- **Reply deadline:** form leads (Inquiry, Computation request) must get a first reply within 24 h. Moving to Contacted or later, or "I've replied", sets `firstReplyAt`. Past 24 h the list shows "Late — reply now". Chat/call leads have no deadline (the buyer is in their own app).
-- **OK to contact:** form leads need `consentAt` (the form's consent box); chats and calls were started by the buyer; spam and erased leads are No.
-- **History:** every change is a `LeadEvent` row with `actor` (agent id, or `admin:<email>`): `stage_changed`, `replied`, `assigned`, `note`, `rated`, `complaint_opened`, `complaint_resolved`, `contact_revealed`. Nothing is edited or deleted in place.
-- **Rating (1–5)** from the Viewing stage on (Viewing, Offer, Won, Lost).
-- **Complaints:** recorded on the lead, answer within 5 working days, closed with the resolution (AuditLog `lead.complaint_opened` / `lead.complaint_resolved`).
-- **Export** (team lead and admin only): CSV with each lead's history, 10 per hour per person, AuditLog `lead.exported`. Cells starting `= + - @` get a leading `'` so spreadsheets don't run them as formulas (phone numbers show as `'+63…`).
-- **Customer data requests** (`/admin/data-requests`, admins): log see / correct / erase / stop-contacting requests by email; due in 15 days (overdue shows red). "Erase their details" (type ERASE) blanks name, email, mobile, message, computation, income and browser on every lead with that email and closes the request; the lead and its history stay as anonymous counts. Correct / see / stop requests are done by hand, then closed with what was done. Check the person's identity (reply to the email on the lead) first.
-- The site makes no ISO or certification claims; the "Our promise" box states the practices only.
+### 3.23 Leads CRM: removed 24 Dec 2026
+The built-in Leads CRM (added 8 Dec, PRs #31, #34, #36) was removed at the owner's request, to be replaced by the owner's own CRM (connection to follow). Its data at removal (8 TEST leads and their history) was exported to `leads-crm-export-2026-12-24.csv` and given to the owner.
+- **Still there:** every inquiry, "Show number", WhatsApp and Viber lead is saved in `Lead` (`src/lib/server/leads.ts`), the lead email alert to the agent (3.21), and the agent dashboard's **Inquiries** list with a status dropdown (statuses in `src/lib/lead-status.ts`: New, Contacted, Viewing, Offer, Won, Lost, Spam; changes go to `AuditLog` as `lead.status_changed`).
+- **Gone:** `/dashboard/leads` (List/Kanban, Viewing as, export), `/admin/data-requests`, the app's agent sign-in, lead screens and push alerts, and `/api/v1/agent/*`.
+- **Database:** the CRM's columns and tables (`Lead.assignedAgentId`, `rating`, complaint fields, `LeadEvent.actor`, `DataRequest`, `DevicePushToken`) were left in place, unused, so nothing had to be dropped. Drop them only with a backup and a migration.
+- **Data requests** (see / correct / erase / stop contacting) are again handled by hand: reply from the admin email, use `erase_user()` or the SQL in 7.x, and record what was done in `AuditLog`. Answer within 15 days (UAE PDPL) / promptly (Philippine DPA).
 
 ### 3.24 Mobile app (`mobile/`, iOS and Android)
 Expo (SDK 58) app for buyers, one codebase for both phones. Bundle id / package `com.gosearchproperty.app`. Details: `mobile/README.md`, store answers `mobile/STORE.md`.
 - **Data:** reads `GET /api/v1/listings?country=PH|AE&location=&type=&sort=` and `GET /api/v1/listings/<slug>` (`src/lib/server/mobile-api.ts`): live listings only, agents' numbers never included, 120 requests a minute per visitor (`api.rate_limited`), cached 60 s at the edge, readable from any origin (public data, no cookies).
-- **Leads:** the app uses the website's own endpoints, so every lead lands in the Leads CRM: inquiries `POST /api/ph/leads`, "Show number" `POST /api/ph/leads/call`, WhatsApp/Viber via `/api/ph/leads/whatsapp|viber?listing=<id>`.
+- **Leads:** the app uses the website's own endpoints, so app leads are saved like website leads: inquiries `POST /api/ph/leads`, "Show number" `POST /api/ph/leads/call`, WhatsApp/Viber via `/api/ph/leads/whatsapp|viber?listing=<id>`.
 - **Saved homes and country** stay on the phone (AsyncStorage), like the website.
 - **API changes:** add fields freely; never rename or remove one while older app versions are installed.
-- **Agents in the app (stage 2):** the "For agents" tab signs in with email and password through `POST /api/v1/agent/session` (`src/lib/server/app-auth.ts`). It shares the website's attempt limits (`signin:ip`, `signin:email`) and messages; logs carry `"via":"app"`. The app keeps the Supabase access token (1 hour) and refresh token in the phone's secure storage (Keychain / Keystore) and sends `Authorization: Bearer`; each request is checked with the Auth server. Refresh: `POST /api/v1/agent/session/refresh`. Sign-out: `DELETE /api/v1/agent/session` (ends that phone's session and its alerts).
-- **Leads in the app:** `GET /api/v1/agent/leads?scope=&stage=&q=`, `GET|POST /api/v1/agent/leads/<id>` (actions `stage`, `replied`, `note`, `reveal`, `assign`). Same rules, scopes, hidden contacts and history as `/dashboard/leads` (it calls `src/lib/server/crm.ts`). 240 requests a minute per visitor.
-- **New-lead alerts:** the phone registers an Expo push token (`POST /api/v1/agent/push-token`, table `DevicePushToken`, migration `9_device_push_tokens`, live `19_device_push_tokens`, at most 10 phones per agent). `saveLead()` sends an alert after every new lead to the responsible agent's phones (`src/lib/server/push.ts`): "New lead: Inquiry form / About <listing>". **Never the buyer's name, email, phone or message** (lock screens are public). Phones where the app was removed are dropped automatically. Logs: `push.sent`, `push.failed`. Optional `EXPO_ACCESS_TOKEN` (Vercel, Sensitive) turns on Expo's enhanced push security; set it when you create the Expo account. Alerts only work in a store or development build (they need the EAS project id).
-- ⚠️ **BotID:** phone apps can't pass Vercel BotID. While `BOTID_MODE` is `log` (now) nothing changes. **Before switching to `enforce`**, the app's inquiries and number reveals need Apple App Attest / Google Play Integrity checks (stage 3, they need the Apple and Google accounts); otherwise "Send inquiry" and "Show number" stop working in the app. Agent sign-in in the app relies on the attempt limits, not BotID.
+- ⚠️ **BotID:** phone apps can't pass Vercel BotID. While `BOTID_MODE` is `log` (now) nothing changes. **Before switching to `enforce`**, the app's inquiries and number reveals need Apple App Attest / Google Play Integrity checks (stage 3, they need the Apple and Google accounts); otherwise "Send inquiry" and "Show number" stop working in the app.
 
 ## 4. Configuration
 
@@ -924,7 +911,7 @@ Four test logins existed on the live site (created 3 Nov 2026). They were marked
 
 The logins and password were given to the owner directly and are not stored in this repository.
 
-**Current test setup (since 8 Dec 2026, for trying the Leads CRM and admin screens):**
+**Current test setup (since 8 Dec 2026, for trying the admin screens; it was made for the Leads CRM, removed 24 Dec):**
 - `ph-admin@gmail.com`: admin (in `ADMIN_EMAILS`) and agent `test_ph_admin`, a verified PH broker on the Brokerage plan (set by hand, no Stripe) in agency `test_agency` ("TEST Realty").
 - `test_ph_sales` ("TEST Sam Cruz"): a salesperson under that broker, **no login**, so the Team lead view has someone else's leads.
 - `test_listing_bgc`: a DRAFT listing (never public) and 8 leads `test_lead_1`–`8`, all named "TEST …", with `example.com` emails and `+63999…` numbers.
@@ -1000,8 +987,7 @@ Search Vercel logs for these:
 | Bots | `bot.checked`, `bot.detected` (with `enforced`), `bot.check_failed`, `lead.chat_rate_limited`, `lead.reveal_rate_limited` |
 | Email | `email.sent`, `email.failed` (check the Resend dashboard), `email.skipped` (no key set) |
 | Admin | `admin.agent_approved`, `admin.agent_rejected` |
-| Mobile API | `api.rate_limited`, `api.listings_failed`, `api.listing_failed`, `push.sent`, `push.failed`; app sign-ins are `agent.signin*` with `"via":"app"` |
-| Leads CRM | `crm.action_failed` (a CRM change errored; the user saw "That didn't save"). Reveals, exports, complaints and data requests are in AuditLog: `lead.contact_revealed`, `lead.exported`, `lead.complaint_opened`, `lead.complaint_resolved`, `data_request.received`, `data_request.closed` |
+| Mobile API | `api.rate_limited`, `api.listings_failed`, `api.listing_failed` |
 | Billing | `billing.live_blocked` (live key without approval), `billing.control_unreadable` (kill-switch table missing: checkout closed), `billing.refunded`, `billing.dispute_opened` (act in Stripe), `billing.dispute_closed`, `billing.reconciled`, `billing.reconcile_failed`, `billing.checkout_started`, `billing.checkout_failed`, `billing.portal_failed`, `billing.synced`, `billing.payment_failed`, `billing.webhook_bad_signature` (repeated = someone probing, or the wrong secret in Vercel), `billing.webhook_failed` (Stripe will retry), `billing.subscription_unmatched`, `billing.schema_missing` (migration 4 not applied) |
 
 ---
