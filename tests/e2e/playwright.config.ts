@@ -1,6 +1,6 @@
 import path from "node:path";
 import { defineConfig, devices } from "@playwright/test";
-import { AUTH_PORT, BASE_URL, DB_PORT, SITE_PORT } from "./support/ports";
+import { AUTH_PORT, BASE_URL, CRM_PORT, DB_PORT, SITE_PORT } from "./support/ports";
 
 const root = path.resolve(__dirname, "../..");
 
@@ -13,6 +13,13 @@ const root = path.resolve(__dirname, "../..");
  *
  * AUTH_TEST_SKIP_BUILD=1 reuses the last test build (faster local reruns).
  */
+const crmEnv = {
+  // The CRM is a stand-in that crm.spec.ts starts itself. Point these at a real one to test both together
+  CRM_ADDRESS: process.env.AUTH_TEST_CRM_ADDRESS ?? `http://127.0.0.1:${CRM_PORT}/api/site/v1`,
+  CRM_PHOTO_PREFIX: process.env.AUTH_TEST_CRM_PHOTOS ?? "https://crm-test.supabase.co/storage/v1/object/public/photos/",
+  CRM_KEY_SECRET: Buffer.alloc(32, 7).toString("base64"),
+};
+
 const siteEnv = {
   NEXT_DIST_DIR: ".next-auth-test",
   NEXT_PUBLIC_LISTINGS_SOURCE: "database",
@@ -40,11 +47,14 @@ const siteEnv = {
   EXPO_PUSH_URL: `http://127.0.0.1:${AUTH_PORT}/--/api/v2/push/send`,
   EMAIL_FROM: "Go Search Property <hello@test.local>",
   ADMIN_EMAILS: "admin@test.local",
+  // AUTH_TEST_WITHOUT_CRM=1 tests the site as it is before the CRM is set up: no settings, no migration 10
+  ...(process.env.AUTH_TEST_WITHOUT_CRM ? {} : crmEnv),
 };
 
 export default defineConfig({
   testDir: ".",
   testMatch: /.*\.spec\.ts$/,
+  testIgnore: process.env.AUTH_TEST_WITHOUT_CRM ? /crm\.spec\.ts$/ : undefined,
   // One shared Auth stand-in and database: run tests one at a time
   fullyParallel: false,
   workers: 1,

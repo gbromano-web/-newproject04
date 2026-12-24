@@ -2,6 +2,7 @@ import "server-only";
 import { effectivePlan, liveListingCount } from "./billing";
 import { randomBytes } from "node:crypto";
 import type { CountryCode } from "@/lib/markets";
+import { crmEnabled } from "./crm/connection";
 import { db } from "./db";
 import { photoFrom } from "./listings-repo";
 import type { ListingImage } from "@/lib/ph/photos";
@@ -252,6 +253,8 @@ export type EditableListing = {
   slug: string;
   status: string;
   live: boolean;
+  /** Changed in the CRM only, while the connection exists */
+  inCrm: boolean;
   publishedAt: Date | null;
   values: ListingValues;
   photos: EditablePhoto[];
@@ -280,6 +283,7 @@ export async function ownListing(agentId: string, id: string, country: CountryCo
     slug: r.slug,
     status: r.st,
     live: r.live,
+    inCrm: crmEnabled() && r.crmConnectionId != null,
     publishedAt: r.publishedAt,
     photos,
     values: {
@@ -355,10 +359,10 @@ function explain(e: unknown, country: CountryCode): never {
   throw e;
 }
 
-type Actor = { agentId: string; userId: string; country: CountryCode; ipHash: string; verified?: boolean };
+export type Actor = { agentId: string; userId: string; country: CountryCode; ipHash: string; verified?: boolean };
 
 /** Creates a draft listing for the agent. Returns its id. */
-export async function createListing(a: Actor, l: CleanListing): Promise<string> {
+export async function createListing(a: Actor, l: CleanListing, crm?: { connectionId: string; listingId: string }): Promise<string> {
   const pool = db();
   if (!pool) throw new Error("no database");
   const loc = await pool.query<{ lat: number; lng: number }>(
@@ -375,12 +379,13 @@ export async function createListing(a: Actor, l: CleanListing): Promise<string> 
         `INSERT INTO "Property" (id, reference, slug, title, description, "listingType", "propertyType", status, price, "rentPeriod",
            "rentCheques", "adPermitNumber", "floorAreaSqm", "lotAreaSqm", bedrooms, bathrooms, "parkingSlots", furnishing, "titleType",
            "foreignOwnershipEligible", "locationId", "addressLine", "showExactPin", lat, lng, "turnoverQuarter", "turnoverYear",
-           "foreclosingInstitution", "agentId", "updatedAt")
+           "foreclosingInstitution", "agentId", "updatedAt"${crm ? `, "crmConnectionId", "crmListingId"` : ""})
          VALUES ($1, $2, $3, $4, $5, $6::"ListingType", $7::"PropertyType", 'DRAFT', $8, $9::"RentPeriod", $10, $11, $12, $13, $14, $15, $16,
-           $17::"Furnishing", $18::"TitleType", $19, $20, $21, false, $22, $23, $24, $25, $26, $27, now())`,
+           $17::"Furnishing", $18::"TitleType", $19, $20, $21, false, $22, $23, $24, $25, $26, $27, now()${crm ? ", $28, $29" : ""})`,
         [id, reference, slug, l.title, l.description, l.listingType, l.propertyType, l.price, l.rentPeriod, l.rentCheques, l.adPermitNumber,
           l.floorAreaSqm, l.lotAreaSqm, l.bedrooms, l.bathrooms, l.parkingSlots, l.furnishing, l.titleType, l.foreignOwnershipEligible,
-          l.locationId, l.addressLine, loc.rows[0].lat, loc.rows[0].lng, l.turnoverQuarter, l.turnoverYear, l.foreclosingInstitution, a.agentId],
+          l.locationId, l.addressLine, loc.rows[0].lat, loc.rows[0].lng, l.turnoverQuarter, l.turnoverYear, l.foreclosingInstitution, a.agentId,
+          ...(crm ? [crm.connectionId, crm.listingId] : [])],
       );
       await audit(a, "listing.created", id, null, { status: "DRAFT" });
       return id;
@@ -533,6 +538,18 @@ export async function setCaption(a: Actor, photoId: string, caption: string): Pr
     [photoId, a.agentId, caption],
   );
   return rows[0]?.propertyId ?? null;
+}
+
+/** Whether one of the agent's listings (or the listing of a photo) is managed in the CRM, so this editor must not change it. */
+export async function managedInCrm(agentId: string, by: { listingId: string } | { photoId: string }): Promise<boolean> {
+  if (!crmEnabled()) return false; // also keeps the editor working before migration 10 is applied
+  const { rows } = await db()!.query(
+    `SELECT 1 FROM "Property" p WHERE p."agentId" = $1 AND p."crmConnectionId" IS NOT NULL AND ${
+      "listingId" in by ? "p.id = $2" : `p.id = (SELECT "propertyId" FROM "PropertyMedia" WHERE id = $2)`
+    }`,
+    [agentId, "listingId" in by ? by.listingId : by.photoId],
+  );
+  return rows.length > 0;
 }
 
 /** Whether the listing is live right now (so a change must refresh the cached home pages). */
