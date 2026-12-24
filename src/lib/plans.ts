@@ -145,29 +145,21 @@ export function planPrice(amount: number, _country?: CountryCode): string {
  * src/server/entitlements.ts.
  */
 export interface SharedPlan {
-  id: "free" | "pro" | "business";
+  id: "pro" | "business";
   name: string;
   tagline: string;
   price: Record<CountryCode, number>;
-  /** Live listings on this site: for the whole team on Free, per person on the others. */
+  /** Live listings on this site, per person. */
   listings: number;
   highlight?: boolean;
   cta: { label: string; href: string };
   includes: string[];
 }
 
-export const FREE_PEOPLE = 3;
+/** Everyone starts with this, without a card: everything in Business. The CRM decides it, in the same file. */
+export const TRIAL = { days: 7, people: 3, listings: 25 };
 
 export const SHARED_PLANS: SharedPlan[] = [
-  {
-    id: "free",
-    name: "Free",
-    tagline: `For up to ${FREE_PEOPLE} people getting started`,
-    price: { PH: 0, AE: 0 },
-    listings: 3,
-    cta: { label: "Create a free account", href: "/agent/sign-up" },
-    includes: ["Verified licence badge", "Inquiries straight to your CRM", "1,000 contacts, pipelines and tasks"],
-  },
   {
     id: "pro",
     name: "Pro",
@@ -175,8 +167,8 @@ export const SHARED_PLANS: SharedPlan[] = [
     price: { PH: 19, AE: 59 },
     listings: 25,
     highlight: true,
-    cta: { label: "Get Pro", href: "/dashboard/billing" },
-    includes: ["Everything in Free", "Unlimited contacts and lead forms", "Email, WhatsApp and SMS from the CRM", "Follow-up sequences and 10 automations", "Connect your own website too"],
+    cta: { label: `Try free for ${TRIAL.days} days`, href: "/agent/sign-up" },
+    includes: ["Verified licence badge", "Inquiries straight to your CRM", "Unlimited contacts and lead forms", "Email, WhatsApp and SMS from the CRM", "Follow-up sequences and 10 automations", "Connect your own website too"],
   },
   {
     id: "business",
@@ -184,7 +176,7 @@ export const SHARED_PLANS: SharedPlan[] = [
     tagline: "For brokerages that need control",
     price: { PH: 35, AE: 99 },
     listings: 50,
-    cta: { label: "Get Business", href: "/dashboard/billing" },
+    cta: { label: `Try free for ${TRIAL.days} days`, href: "/agent/sign-up" },
     includes: ["Everything in Pro", "Unlimited automations", "Audit log of every change"],
   },
 ];

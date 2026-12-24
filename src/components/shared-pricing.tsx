@@ -4,7 +4,7 @@ import { ArrowRight, Check, Sparkles } from "lucide-react";
 import { RememberMarket } from "@/components/market-nav";
 import { Flag } from "@/components/flags";
 import { MARKETS, type CountryCode } from "@/lib/markets";
-import { FREE_PEOPLE, LAUNCH_OFFER, PLAN_CURRENCY, SHARED_PLANS, VAT, planPrice } from "@/lib/plans";
+import { LAUNCH_OFFER, PLAN_CURRENCY, SHARED_PLANS, TRIAL, VAT, planPrice } from "@/lib/plans";
 
 /** The price list shared with the CRM: one plan for listings on this site and the CRM behind them. */
 export function SharedPricing({ country }: { country: CountryCode }) {
@@ -20,12 +20,16 @@ export function SharedPricing({ country }: { country: CountryCode }) {
       "Your listings on this site and the CRM where you manage them. You sign in to both with the same account, publish a listing once, and every inquiry arrives in the CRM with the listing it is about.",
     ],
     [
+      `What happens after the ${TRIAL.days} days?`,
+      "You choose Pro or Business to go on working in the CRM. Until you do, you can read and download everything there, but not change it. Nothing is deleted, no card is asked for before, and inquiries still reach you.",
+    ],
+    [
       "How are people and listings counted?",
-      `Free covers up to ${FREE_PEOPLE} people who share 3 live listings. On a paid plan you pay for each person, and their listings add up: a team of 4 on Pro (${planPrice(pro.price[country] * 4)} a month) can have ${pro.listings * 4} live listings between them.`,
+      `The free trial covers up to ${TRIAL.people} people, who share ${TRIAL.listings} live listings. After that you pay for each person, and their listings add up: a team of 4 on Pro (${planPrice(pro.price[country] * 4)} a month) can have ${pro.listings * 4} live listings between them.`,
     ],
     [
       "What does the launch offer include?",
-      `Every verified agent can have ${pro.listings} live listings free until ${LAUNCH_OFFER.label}. No card is needed. We email you at least 30 days before it ends.`,
+      `Every verified agent can have ${pro.listings} live listings on this site free until ${LAUNCH_OFFER.label}, also after the trial of the CRM. No card is needed. We email you at least 30 days before it ends.`,
     ],
     ["I already have a paid plan. What happens to it?", "It continues at the price you pay now. You can manage it on your Plan and billing page, and move to a new plan whenever you like."],
     ["Can I change or cancel my plan?", "Yes. Plans are monthly with no long contract. If you cancel, your plan continues until the end of the month you paid for."],
@@ -47,6 +51,7 @@ export function SharedPricing({ country }: { country: CountryCode }) {
           <p className="mt-4 text-[17px] leading-relaxed text-ink-soft">
             Publish where buyers {ae ? "in the UAE and abroad" : "in the Philippines and abroad"} search, and follow up every inquiry until the deal is done.
           </p>
+          <p className="mt-4 text-[17px] font-semibold text-sea-950">Try everything free for {TRIAL.days} days, no card needed. Then choose your plan.</p>
           <Link href={other === "PH" ? "/pricing" : "/uae/pricing"} className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-sea-900 hover:text-lagoon-700">
             <Flag code={other} className="h-3 w-4" /> Prices for {MARKETS[other].name} <ArrowRight className="size-3.5" />
           </Link>
@@ -59,17 +64,17 @@ export function SharedPricing({ country }: { country: CountryCode }) {
           </span>
         </p>
 
-        <ul className="mt-10 grid gap-6 lg:grid-cols-3" aria-label="Plans">
+        <ul className="mx-auto mt-10 grid max-w-4xl gap-6 md:grid-cols-2" aria-label="Plans">
           {SHARED_PLANS.map((p) => (
             <li key={p.id} className={clsx("flex flex-col rounded-3xl bg-white p-7 ring-1", p.highlight ? "shadow-lg ring-2 ring-sea-900" : "ring-line")}>
               <h2 className="text-xl font-bold text-sea-950">{p.name}</h2>
               <p className="mt-1 text-sm text-ink-soft">{p.tagline}</p>
               <p className="mt-6 flex items-baseline gap-1.5">
                 <span className="price text-4xl font-bold tracking-[-0.03em] text-sea-950">{planPrice(p.price[country])}</span>
-                {p.id !== "free" && <span className="text-sm text-ink-soft">per person a month</span>}
+                <span className="text-sm text-ink-soft">per person a month</span>
               </p>
               <ul className="mt-6 space-y-2.5 text-sm text-ink">
-                {[`${p.listings} live listings${p.id === "free" ? "" : " per person"}`, ...p.includes].map((text, i) => (
+                {[`${p.listings} live listings per person`, ...p.includes].map((text, i) => (
                   <li key={text} className="flex gap-2.5"><Check className="mt-0.5 size-4 shrink-0 text-lagoon-600" /><span className={clsx(i === 0 && "font-semibold")}>{text}</span></li>
                 ))}
               </ul>

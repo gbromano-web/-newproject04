@@ -12,19 +12,20 @@ test("each country has its own prices per person, and the launch offer stays", a
   await page.goto("/pricing");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("One plan for your listings and your CRM");
   const plans = page.getByRole("list", { name: "Plans" }).getByRole("listitem").filter({ has: page.getByRole("heading", { level: 2 }) });
-  await expect(plans.getByRole("heading", { level: 2 })).toHaveText(["Free", "Pro", "Business"]);
-  await expect(plans.nth(1)).toContainText("$19");
-  await expect(plans.nth(2)).toContainText("$35");
+  await expect(plans.getByRole("heading", { level: 2 })).toHaveText(["Pro", "Business"]);
+  await expect(plans.nth(0)).toContainText("$19");
+  await expect(plans.nth(1)).toContainText("$35");
+  await expect(page.locator("main")).toContainText("Try everything free for 7 days, no card needed.");
   await expect(page.locator("main")).toContainText("25 live listings free until 31 March 2027");
   await page.getByRole("link", { name: /Prices for UAE/ }).click();
-  await expect(plans.nth(1)).toContainText("$59");
-  await expect(plans.nth(2)).toContainText("$99");
+  await expect(plans.nth(0)).toContainText("$59");
+  await expect(plans.nth(1)).toContainText("$99");
 });
 
 test("an agent is sent to the CRM for a plan, and one who pays already keeps theirs", async ({ page }) => {
   await signIn(page, ACCOUNTS.agent.email, ACCOUNTS.agent.password);
   await page.goto("/dashboard/billing");
-  const plan = page.getByRole("region", { name: "Free" });
+  const plan = page.getByRole("region", { name: "Launch offer" });
   await expect(plan).toContainText("Launch offer: 25 live listings free until 31 March 2027.");
   await expect(plan.getByRole("link", { name: "Connect the CRM" })).toHaveAttribute("href", "/dashboard/crm");
   await expect(page.getByRole("button")).not.toContainText([/Pay|a month/]);
@@ -33,6 +34,11 @@ test("an agent is sent to the CRM for a plan, and one who pays already keeps the
   await page.reload();
   await expect(page.getByRole("region", { name: "Business" })).toContainText("Up to 100 live listings");
   await expect(page.getByRole("link", { name: "Open the CRM" })).toHaveAttribute("href", `http://127.0.0.1:${CRM_PORT}`);
+
+  await sql(`UPDATE "CrmConnection" SET "planName" = 'No plan', "listingLimit" = 0`);
+  await page.reload();
+  await expect(page.getByRole("region", { name: "No plan" })).toContainText("Launch offer: 25 live listings free");
+  await expect(page.locator("main")).not.toContainText("Up to 0");
 
   await sql(`UPDATE "Agent" SET plan = 'BROKER', "planInterval" = 'month', "subscriptionStatus" = 'active', "stripeCustomerId" = 'cus_1' WHERE id = 'a_agent'`);
   try {
