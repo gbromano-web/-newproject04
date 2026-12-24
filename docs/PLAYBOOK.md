@@ -911,7 +911,9 @@ Four test logins existed on the live site (created 3 Nov 2026). They were marked
 
 The logins and password were given to the owner directly and are not stored in this repository.
 
-**Current test setup (since 8 Dec 2026, for trying the admin screens; it was made for the Leads CRM, removed 24 Dec):**
+**Removed 24 Dec 2026:** the test setup below (and the 8 TEST leads) was deleted; the live database again holds no accounts, agents, listings or leads, only reference data and the audit log. `ph-admin@gmail.com` is still listed in `ADMIN_EMAILS` in Vercel; re-invite it (or change the variable) to have an admin login again.
+
+**Test setup used 8–24 Dec 2026 (for the admin screens and the Leads CRM):**
 - `ph-admin@gmail.com`: admin (in `ADMIN_EMAILS`) and agent `test_ph_admin`, a verified PH broker on the Brokerage plan (set by hand, no Stripe) in agency `test_agency` ("TEST Realty").
 - `test_ph_sales` ("TEST Sam Cruz"): a salesperson under that broker, **no login**, so the Team lead view has someone else's leads.
 - `test_listing_bgc`: a DRAFT listing (never public) and 8 leads `test_lead_1`–`8`, all named "TEST …", with `example.com` emails and `+63999…` numbers.
