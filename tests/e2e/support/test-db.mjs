@@ -22,7 +22,7 @@ const withoutPostgis = (sql) =>
     .replace(/-- ─── Geo sync[\s\S]*?(?=-- ─── Price per sqm)/, "");
 
 const db = await PGlite.create();
-for (const dir of fs.readdirSync(path.join(prisma, "migrations")).filter((d) => /^\d+_/.test(d)).sort((a, b) => parseInt(a) - parseInt(b))) {
+for (const dir of fs.readdirSync(path.join(prisma, "migrations")).filter((d) => /^\d+_/.test(d) && !(process.env.AUTH_TEST_WITHOUT_CRM && d === "10_crm_connection")).sort((a, b) => parseInt(a) - parseInt(b))) {
   await db.exec(withoutPostgis(fs.readFileSync(path.join(prisma, "migrations", dir, "migration.sql"), "utf8")));
 }
 await db.exec(withoutPostgis(fs.readFileSync(path.join(prisma, "sql", "postgis.sql"), "utf8")));

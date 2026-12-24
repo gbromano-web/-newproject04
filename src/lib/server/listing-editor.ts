@@ -2,6 +2,7 @@ import "server-only";
 import { effectivePlan, liveListingCount } from "./billing";
 import { randomBytes } from "node:crypto";
 import type { CountryCode } from "@/lib/markets";
+import { crmEnabled } from "./crm/connection";
 import { db } from "./db";
 import { photoFrom } from "./listings-repo";
 import type { ListingImage } from "@/lib/ph/photos";
@@ -282,7 +283,7 @@ export async function ownListing(agentId: string, id: string, country: CountryCo
     slug: r.slug,
     status: r.st,
     live: r.live,
-    inCrm: r.crmConnectionId !== null,
+    inCrm: crmEnabled() && r.crmConnectionId != null,
     publishedAt: r.publishedAt,
     photos,
     values: {
@@ -378,13 +379,13 @@ export async function createListing(a: Actor, l: CleanListing, crm?: { connectio
         `INSERT INTO "Property" (id, reference, slug, title, description, "listingType", "propertyType", status, price, "rentPeriod",
            "rentCheques", "adPermitNumber", "floorAreaSqm", "lotAreaSqm", bedrooms, bathrooms, "parkingSlots", furnishing, "titleType",
            "foreignOwnershipEligible", "locationId", "addressLine", "showExactPin", lat, lng, "turnoverQuarter", "turnoverYear",
-           "foreclosingInstitution", "agentId", "crmConnectionId", "crmListingId", "updatedAt")
+           "foreclosingInstitution", "agentId", "updatedAt"${crm ? `, "crmConnectionId", "crmListingId"` : ""})
          VALUES ($1, $2, $3, $4, $5, $6::"ListingType", $7::"PropertyType", 'DRAFT', $8, $9::"RentPeriod", $10, $11, $12, $13, $14, $15, $16,
-           $17::"Furnishing", $18::"TitleType", $19, $20, $21, false, $22, $23, $24, $25, $26, $27, $28, $29, now())`,
+           $17::"Furnishing", $18::"TitleType", $19, $20, $21, false, $22, $23, $24, $25, $26, $27, now()${crm ? ", $28, $29" : ""})`,
         [id, reference, slug, l.title, l.description, l.listingType, l.propertyType, l.price, l.rentPeriod, l.rentCheques, l.adPermitNumber,
           l.floorAreaSqm, l.lotAreaSqm, l.bedrooms, l.bathrooms, l.parkingSlots, l.furnishing, l.titleType, l.foreignOwnershipEligible,
           l.locationId, l.addressLine, loc.rows[0].lat, loc.rows[0].lng, l.turnoverQuarter, l.turnoverYear, l.foreclosingInstitution, a.agentId,
-          crm?.connectionId ?? null, crm?.listingId ?? null],
+          ...(crm ? [crm.connectionId, crm.listingId] : [])],
       );
       await audit(a, "listing.created", id, null, { status: "DRAFT" });
       return id;
@@ -541,6 +542,7 @@ export async function setCaption(a: Actor, photoId: string, caption: string): Pr
 
 /** Whether one of the agent's listings (or the listing of a photo) is managed in the CRM, so this editor must not change it. */
 export async function managedInCrm(agentId: string, by: { listingId: string } | { photoId: string }): Promise<boolean> {
+  if (!crmEnabled()) return false; // also keeps the editor working before migration 10 is applied
   const { rows } = await db()!.query(
     `SELECT 1 FROM "Property" p WHERE p."agentId" = $1 AND p."crmConnectionId" IS NOT NULL AND ${
       "listingId" in by ? "p.id = $2" : `p.id = (SELECT "propertyId" FROM "PropertyMedia" WHERE id = $2)`
