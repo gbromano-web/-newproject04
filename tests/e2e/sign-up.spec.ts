@@ -21,7 +21,7 @@ const HUMAN_PAUSE_MS = 2_100;
 const STRONG = "Sunny morning in Makati 7";
 
 type Details = {
-  country?: "PH" | "AE";
+  country?: "PH" | "AE" | "SA";
   fullName?: string;
   email?: string;
   mobileCode?: string;
@@ -33,6 +33,7 @@ type Details = {
   emirate?: string;
   brn?: string;
   orn?: string;
+  fal?: string;
   brokerage?: string;
   password?: string;
   confirm?: string;
@@ -42,7 +43,7 @@ type Details = {
 async function fillSignUp(page: Page, d: Details = {}) {
   const v = { country: "PH", fullName: "Jose Dela Cruz", email: "new.broker@test.local", mobile: "0917 123 4567", licenseType: "REAL_ESTATE_BROKER", prc: "0123456", password: STRONG, terms: true, ...d };
   const main = page.locator("main");
-  await main.locator("label", { hasText: v.country === "AE" ? "UAE" : "Philippines" }).click();
+  await main.locator("label", { hasText: v.country === "AE" ? "UAE" : v.country === "SA" ? "Saudi Arabia" : "Philippines" }).click();
   await main.locator("input[name=fullName]:visible").fill(v.fullName);
   await main.locator("input[name=email]:visible").fill(v.email);
   if (v.mobileCode) await main.getByLabel("Country code").selectOption(v.mobileCode);
@@ -54,6 +55,8 @@ async function fillSignUp(page: Page, d: Details = {}) {
       await main.locator("input[name=dhsud]:visible").fill(v.dhsud ?? "");
       await main.locator("input[name=supervisor]:visible").fill(v.supervisor ?? "");
     }
+  } else if (v.country === "SA") {
+    await main.locator("input[name=fal]:visible").fill(v.fal ?? "");
   } else {
     await main.locator("select[name=emirate]").selectOption(v.emirate ?? "Dubai");
     await main.locator("input[name=brn]:visible").fill(v.brn ?? "");
@@ -127,6 +130,23 @@ test.describe("A. Sign-up", () => {
     });
     await confirmEmail(page, "dubai.broker@test.local");
     await expect(page.locator("main")).toContainText("ADREC 4567 (Abu Dhabi)");
+  });
+
+  test("happy path, Saudi broker: REGA FAL licence, +966 mobile", async ({ page }) => {
+    await signUp(page, { country: "SA", email: "riyadh.broker@test.local", fal: "1100054321", mobile: "050 765 4321", brokerage: "Najd Homes" });
+    await expect(statusText(page)).toHaveText(MESSAGES.signUpSent("riyadh.broker@test.local"));
+    expect((await authServer.user("riyadh.broker@test.local"))?.user_metadata.application).toMatchObject({
+      country: "SA", licenseType: "SA_BROKER", falLicenseNumber: "1100054321", mobile: "+966507654321", brokerage: "Najd Homes",
+    });
+    await expect.poll(async () => (await authServer.emails()).filter((e) => e.tags[0]?.value === "application_alert").map((e) => e.subject)).toContain("New agent application: Jose Dela Cruz (Saudi Arabia)");
+    await confirmEmail(page, "riyadh.broker@test.local");
+    await expect(page.locator("main")).toContainText("REGA FAL 1100054321");
+  });
+
+  test("Saudi broker: the FAL licence number is required, digits only", async ({ page }) => {
+    await signUp(page, { country: "SA", email: "nofal@test.local", fal: "FAL-12", mobile: "050 765 4321" });
+    await expect(alertText(page)).toHaveText("Enter your REGA FAL licence number (digits only).");
+    expect(await authServer.user("nofal@test.local")).toBeFalsy();
   });
 
   test("Philippine salesperson: DHSUD number and supervising broker", async ({ page }) => {

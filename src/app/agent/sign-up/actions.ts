@@ -5,6 +5,7 @@ import { BOT_BLOCKED, blockedAsBot } from "@/lib/server/bot-check";
 import { headers } from "next/headers";
 import { after } from "next/server";
 import { SAMPLE_DATA } from "@/lib/ph/preview";
+import { isLive } from "@/lib/markets";
 import { regulatorFor } from "@/lib/uae/regulators";
 import { supabaseServer } from "@/lib/server/agent-session";
 import { db } from "@/lib/server/db";
@@ -15,7 +16,7 @@ import { applicationAlert } from "@/lib/server/notices";
 import type { AgentApplication } from "@/lib/server/agent-session";
 
 /** Values echoed back on an error so the form stays filled (never the password). */
-export type SignUpValues = Partial<Record<"fullName" | "email" | "country" | "licenseType" | "prc" | "dhsud" | "supervisor" | "emirate" | "brn" | "orn" | "brokerage", string>>;
+export type SignUpValues = Partial<Record<"fullName" | "email" | "country" | "licenseType" | "prc" | "dhsud" | "supervisor" | "emirate" | "brn" | "orn" | "fal" | "brokerage", string>>;
 export type SignUpState = { error?: string; field?: string; ok?: string; values?: SignUpValues };
 
 const EMAIL = /^[^\s@<>()]+@[^\s@<>()]+\.[^\s@<>()]{2,}$/;
@@ -23,6 +24,7 @@ const E164 = /^\+[1-9]\d{7,14}$/;
 const PRC = /^\d{5,7}$/; // PRC real estate broker licence numbers
 const DHSUD = /^[A-Za-z0-9][A-Za-z0-9 -]{3,29}$/;
 const UAE_NUMBER = /^\d{3,10}$/;
+const FAL = /^\d{7,12}$/; // REGA FAL brokerage licence numbers
 const NAME = /^[\p{L}\p{M}][\p{L}\p{M} .'-]{1,99}$/u;
 const TERMS_VERSION = "2026-11-05";
 const HOUR = 60 * 60_000;
@@ -54,6 +56,7 @@ export async function signUp(_: SignUpState, form: FormData): Promise<SignUpStat
     emirate: text(form, "emirate", 40),
     brn: text(form, "brn", 20),
     orn: text(form, "orn", 20),
+    fal: text(form, "fal", 20).replace(/\s+/g, ""),
     brokerage: text(form, "brokerage", 120),
   };
   const fail = (error: string, field?: string): SignUpState => ({ error, field, values });
@@ -75,7 +78,7 @@ export async function signUp(_: SignUpState, form: FormData): Promise<SignUpStat
   if (!EMAIL.test(email)) return fail("Enter a valid email address.", "email");
   const mobile = String(form.get("mobile") ?? "").trim();
   if (!E164.test(mobile)) return fail("Enter your mobile number with its country code.", "mobile");
-  if (values.country !== "PH" && values.country !== "AE") return fail("Choose where you are licensed.", "country");
+  if (!isLive(values.country)) return fail("Choose where you are licensed.", "country");
 
   let licence: Partial<AgentApplication>;
   if (values.country === "PH") {
@@ -89,6 +92,9 @@ export async function signUp(_: SignUpState, form: FormData): Promise<SignUpStat
     } else {
       return fail("Choose broker or salesperson.", "licenseType");
     }
+  } else if (values.country === "SA") {
+    if (!FAL.test(values.fal!)) return fail("Enter your REGA FAL licence number (digits only).", "fal");
+    licence = { licenseType: "SA_BROKER", falLicenseNumber: values.fal };
   } else {
     const reg = regulatorFor(values.emirate!);
     if (!reg) return fail("Choose the emirate where you are registered.", "emirate");
@@ -154,7 +160,9 @@ export async function signUp(_: SignUpState, form: FormData): Promise<SignUpStat
       .catch((e) => log("warn", "signup.audit_failed", { error: e instanceof Error ? e.message : String(e) }));
     const a = application;
     const licence =
-      a.licenseType === "UAE_BROKER"
+      a.licenseType === "SA_BROKER"
+        ? `REGA FAL ${a.falLicenseNumber}`
+        : a.licenseType === "UAE_BROKER"
         ? `${a.uaeRegulator} ${a.uaeBrokerNumber} (${a.emirate})`
         : a.licenseType === "REAL_ESTATE_BROKER"
           ? `PRC ${a.prcLicenseNumber}`

@@ -124,7 +124,7 @@ export async function agentBilling(agentId: string): Promise<AgentBilling | null
   if (!pool) return null;
   try {
     const { rows } = await pool.query(
-      `SELECT id AS "agentId", CASE WHEN "licenseType" = 'UAE_BROKER' THEN 'AE' ELSE 'PH' END AS country,
+      `SELECT id AS "agentId", CASE "licenseType" WHEN 'UAE_BROKER' THEN 'AE' WHEN 'SA_BROKER' THEN 'SA' ELSE 'PH' END AS country,
               verification = 'VERIFIED' AS verified, plan, "planInterval", "stripeCustomerId", "stripeSubscriptionId",
               "subscriptionStatus", "planRenewsAt", "planCancelsAt", "overLimitSince"
          FROM "Agent" WHERE id = $1`,
@@ -191,7 +191,7 @@ export async function priceFor(country: CountryCode, plan: Plan, interval: "mont
       recurring: { interval },
       lookup_key: key,
       tax_behavior: "exclusive", // prices are shown before VAT
-      product_data: { name: `Go Search Property ${plan.name} (${country === "AE" ? "UAE" : "Philippines"})`, metadata: { plan: plan.id, country } },
+      product_data: { name: `Go Search Property ${plan.name} (${country === "AE" ? "UAE" : country === "SA" ? "Saudi Arabia" : "Philippines"})`, metadata: { plan: plan.id, country } },
       metadata: { plan: plan.id, country },
     });
     id = created.id;

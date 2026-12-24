@@ -583,6 +583,26 @@ Only agents with a checked licence can connect. A connection covers the agent an
 
 **Erasing a buyer:** `erase_user()` clears this site only. Erase the contact in the CRM as well.
 
+### 3.26 Saudi Arabia (`/saudi`), added 24 Dec 2026
+
+The third market: riyals (SAR), square metres, rent yearly, menus "KSA". Everything that differs is in `src/lib/markets.ts` (market `SA`), `src/lib/saudi/` (places, home-finance rules) and `src/components/saudi/` (calculator).
+
+**Switched off until the portal is licensed.** A portal that publishes property ads in the Kingdom needs REGA's FAL licence for electronic real estate platforms. Until `NEXT_PUBLIC_SA_FAL_LICENCE` holds that licence number, the Saudi pages are 404, the country is not in the selector, sign-up, sitemap, footer or API, Saudi visitors stay on the Philippine home page, and a Saudi listing page shows nothing. **To switch on:** set the variable in Vercel (Production) and redeploy (it is read at build time). The number then shows in the footer and the Terms, and the Saudi sections of the Terms and Privacy notice appear.
+
+**Rules (database, `prisma/sql/postgis.sql`):**
+- Agents: licence type `SA_BROKER` needs `Agent."falLicenseNumber"` (unique). Sign-up asks for it (7 to 12 digits); the admin checks it on REGA's licence lookup before approving.
+- A Saudi listing needs a Saudi-licensed broker, and a Saudi broker can list only in Saudi Arabia (trigger `property_market_rules`).
+- Every Saudi city has `Location."adPermitSystem" = 'REGA advertising licence'`, so no Saudi listing can be ACTIVE or PENDING_REVIEW without its own advertising licence number, which the listing page shows.
+- "Open to non-Saudi buyers" is declared by the broker per listing (approved zones in Riyadh, Jeddah, Makkah, Madinah; Makkah and Madinah for Muslim individuals only). The site does not check zones.
+
+**Money:** plans as the UAE (Pro $79, Brokerage $269; shared list Pro $59, Business $99), VAT 15%. `PaymentControl` row `SA` starts **off**: turn it on (3.20) once the business is registered for Saudi VAT and Stripe Tax covers it.
+
+**Calculator** (`src/lib/saudi/financing.ts`): SAMA loan-to-value 90% for a citizen's first home, otherwise 70%; non-residents cash; banks' resident rates 4.1 to 5% (Arab News, Jan 2026); transaction tax 5%; non-Saudi fee 2% in the four cities; brokerage 2.5% unless agreed otherwise (Brokerage Law, art. 14). Check the rates every quarter.
+
+**Live database:** `20_saudi_market` (repo migration `11_saudi_market`) and `21_saudi_rules` (the licence and listing rules from `postgis.sql`) applied 24 Dec 2026, and the 35 Saudi places added (only the `saudi/…` rows of `npm run seed:sql`). Note: the CRM connection's migration `10_crm_connection` is **not** on the live database yet (3.25 step 1).
+
+**Not yet:** the mobile app shows Philippine and UAE listings only; Arabic pages.
+
 ## 4. Configuration
 
 | Variable | Where | Purpose |
@@ -602,6 +622,7 @@ Only agents with a checked licence can connect. A connection covers the agent an
 | `ADMIN_EMAILS` | Vercel | Who may open `/admin/agents` and gets new-application emails (comma-separated) |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `LIVE_PAYMENTS_APPROVED`, `CRON_SECRET`, `STRIPE_AUTOMATIC_TAX` | Vercel (payments, 3.19) | See 3.19 |
 | `CRM_ADDRESS`, `CRM_PHOTO_PREFIX`, `CRM_KEY_SECRET`, `CRM_PORTAL_SECRET` | Vercel (CRM, 3.25), all four or none | The CRM's website address (`https://…/api/site/v1`); where its photos start; 32 random bytes in base64 that encrypt the stored keys (changing it means every agent connects again); the secret shared with the CRM (`PORTAL_SECRET` there) |
+| `NEXT_PUBLIC_SA_FAL_LICENCE` | Vercel, optional | The portal's REGA FAL licence number. Set = Saudi Arabia is switched on (3.26). **Build-time**: redeploy after changing |
 | `ONE_PRICE_LIST` | Vercel, optional | `1`: the price list shared with the CRM (3.25). **Build-time**: redeploy after changing |
 
 **Supabase Auth settings that production needs** (dashboard → Authentication):

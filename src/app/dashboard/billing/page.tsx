@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { AlertTriangle, ArrowLeft, CheckCircle2, ExternalLink, Sparkles } from "lucide-react";
 import { SAMPLE_DATA } from "@/lib/ph/preview";
 import { LAUNCH_OFFER, TRIAL, PLANS, PLAN_CURRENCY, VAT, planPrice } from "@/lib/plans";
+import { MARKETS, type CountryCode } from "@/lib/markets";
 import { getSession } from "@/lib/server/agent-session";
 import { OVER_LIMIT_GRACE_DAYS, agentBilling, billingEnabled, checkoutOpen, effectivePlanOf, launchOfferActive, liveListingCount } from "@/lib/server/billing";
 import { connectionOf, crmApp, onePriceList } from "@/lib/server/crm/connection";
@@ -16,7 +17,7 @@ export const metadata: Metadata = { title: "Plan and billing", robots: { index: 
 const date = (d: Date) => new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "Asia/Dubai" }).format(d);
 
 /** One plan for the site and the CRM, chosen and paid in the CRM. */
-function SharedPlan({ connection, ae, launch, sitePlan }: { connection: { planName: string | null; listingLimit: number | null } | null; ae: boolean; launch: boolean; sitePlan: string }) {
+function SharedPlan({ connection, country, launch, sitePlan }: { connection: { planName: string | null; listingLimit: number | null } | null; country: CountryCode; launch: boolean; sitePlan: string }) {
   const button = "mt-6 inline-flex items-center gap-2 rounded-full bg-sea-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-sea-800";
   return (
     <>
@@ -37,7 +38,7 @@ function SharedPlan({ connection, ae, launch, sitePlan }: { connection: { planNa
           <Link href="/dashboard/crm" className={button}>Connect the CRM</Link>
         )}
         <p className="mt-4 text-sm">
-          <Link href={ae ? "/uae/pricing" : "/pricing"} className="font-semibold text-sea-900 underline">Compare plans</Link>
+          <Link href={MARKETS[country].pricing} className="font-semibold text-sea-900 underline">Compare plans</Link>
         </p>
       </section>
     </>
@@ -55,13 +56,13 @@ async function Billing({ searchParams }: { searchParams: Promise<{ checkout?: st
   const live = await liveListingCount(session.agent.id);
   const enabled = billingEnabled() && billing !== null;
   const open = enabled && (await checkoutOpen(country));
-  const ae = country === "AE";
+  const ae = country !== "PH";
   const broker = PLANS[country].find((p) => p.id === "broker")!;
   const pro = PLANS[country].find((p) => p.id === "pro")!;
   const launch = launchOfferActive();
   const shared = onePriceList();
   const connection = shared ? await connectionOf(session.agent.id) : null;
-  if (shared && source !== "paid") return <SharedPlan connection={connection} ae={ae} launch={source === "launch"} sitePlan={plan.name} />;
+  if (shared && source !== "paid") return <SharedPlan connection={connection} country={country} launch={source === "launch"} sitePlan={plan.name} />;
 
   return (
     <>
@@ -148,7 +149,7 @@ async function Billing({ searchParams }: { searchParams: Promise<{ checkout?: st
           </ul>
           <p className="mt-4 text-xs text-ink-soft">
             Prices in {PLAN_CURRENCY.label}, before VAT ({VAT[country]}% where it applies). Card payments are handled by Stripe; this site never sees your card.{" "}
-            <Link href={ae ? "/uae/pricing" : "/pricing"} className="font-semibold text-sea-900 underline">Compare plans</Link>
+            <Link href={MARKETS[country].pricing} className="font-semibold text-sea-900 underline">Compare plans</Link>
           </p>
         </section>
       )}

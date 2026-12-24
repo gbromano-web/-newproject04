@@ -48,7 +48,7 @@ export async function applicationAlert(a: { name: string; country: string; licen
   await sendEmail({
     to,
     tag: "application_alert",
-    subject: `New agent application: ${a.name} (${a.country === "AE" ? "UAE" : "Philippines"})`,
+    subject: `New agent application: ${a.name} (${a.country === "AE" ? "UAE" : a.country === "SA" ? "Saudi Arabia" : "Philippines"})`,
     text: lines(
       `${a.name} applied as an agent.`,
       `Licence: ${a.licence}`,
@@ -71,7 +71,7 @@ export async function approvedNotice(to: string, name: string, country: string):
       "We've checked your licence and your agent account is now active.",
       "",
       `Sign in and add your first listing: ${siteUrl()}/agent/sign-in`,
-      `Plans: ${siteUrl()}${country === "AE" ? "/uae/pricing" : "/pricing"}`,
+      `Plans: ${siteUrl()}${country === "AE" ? "/uae/pricing" : country === "SA" ? "/saudi/pricing" : "/pricing"}`,
       "",
       "Welcome aboard.",
     ),

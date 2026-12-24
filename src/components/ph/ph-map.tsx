@@ -10,6 +10,13 @@ import { marketOf, type CountryCode } from "@/lib/markets";
 import { ListingPhoto } from "./listing-photo";
 
 const LABELS: Record<CountryCode, [string, number, number][]> = {
+  SA: [
+    ["Riyadh", 25.2, 46.7],
+    ["Jeddah", 21.0, 39.6],
+    ["Madinah", 24.9, 39.9],
+    ["Eastern Province", 26.0, 49.2],
+    ["Abha", 18.6, 42.9],
+  ],
   PH: [
     ["Luzon", 16.4, 121.5],
     ["Metro Manila", 14.6, 121.35],
@@ -59,10 +66,10 @@ function boxAround(view: MapView, lat: number, lng: number, w: number): Box {
   return { x: x - w / 2, y: y - h / 2, w, h };
 }
 
-/** Map of one market: the Philippines, or the UAE with its neighbours drawn faintly. */
+/** Map of one market: the Philippines, or the UAE or Saudi Arabia with neighbours drawn faintly. */
 export function PhMap({ listings, focus = false, country }: { listings: PhListing[]; focus?: boolean; country?: CountryCode }) {
   const code = country ?? listings[0]?.country ?? "PH";
-  const VIEW = code === "AE" ? PH_MAP_VIEWS.uae : PH_MAP_VIEWS.philippines;
+  const VIEW = code === "AE" ? PH_MAP_VIEWS.uae : code === "SA" ? PH_MAP_VIEWS.saudi : PH_MAP_VIEWS.philippines;
   const FULL: Box = { x: 0, y: 0, w: VIEW.width, h: VIEW.height };
   const m = marketOf(code);
   const initial = focus && listings[0] ? boxAround(VIEW, listings[0].lat, listings[0].lng, VIEW.width / 4) : FULL;
@@ -166,7 +173,7 @@ export function PhMap({ listings, focus = false, country }: { listings: PhListin
       <div className="absolute right-3 top-3 flex flex-col overflow-hidden rounded-xl bg-white shadow-md ring-1 ring-line">
         <button onClick={() => zoom(0.6)} className="p-2.5 text-sea-900 hover:bg-mist" aria-label="Zoom in"><Plus className="size-4" /></button>
         <button onClick={() => zoom(1.6)} className="border-t border-line p-2.5 text-sea-900 hover:bg-mist" aria-label="Zoom out"><Minus className="size-4" /></button>
-        <button onClick={() => { setBox(initial); setSelected(null); }} className="border-t border-line p-2.5 text-sea-900 hover:bg-mist" aria-label={focus ? "Reset map" : `Show all of the ${code === "AE" ? "UAE" : "Philippines"}`}><RotateCcw className="size-4" /></button>
+        <button onClick={() => { setBox(initial); setSelected(null); }} className="border-t border-line p-2.5 text-sea-900 hover:bg-mist" aria-label={focus ? "Reset map" : `Show all of ${code === "AE" ? "the UAE" : code === "SA" ? "Saudi Arabia" : "the Philippines"}`}><RotateCcw className="size-4" /></button>
       </div>
 
       {selected && (

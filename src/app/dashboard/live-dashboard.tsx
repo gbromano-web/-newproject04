@@ -68,7 +68,9 @@ export async function LiveDashboard() {
       );
     }
     const licence =
-      a.licenseType === "UAE_BROKER"
+      a.licenseType === "SA_BROKER"
+        ? `REGA FAL ${a.falLicenseNumber}`
+        : a.licenseType === "UAE_BROKER"
         ? `${a.uaeRegulator} ${a.uaeBrokerNumber} (${a.emirate})`
         : a.licenseType === "REAL_ESTATE_BROKER"
           ? `PRC ${a.prcLicenseNumber}`
@@ -104,7 +106,7 @@ export async function LiveDashboard() {
       <div className="mx-auto max-w-[1280px] space-y-6 px-4 py-8 sm:px-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-sea-950 sm:text-[32px]">{me.licenseType === "UAE_BROKER" ? "Welcome" : "Mabuhay"}, {me.displayName.split(" ")[0]}</h1>
+            <h1 className="text-2xl font-bold text-sea-950 sm:text-[32px]">{me.licenseType === "UAE_BROKER" || me.licenseType === "SA_BROKER" ? "Welcome" : "Mabuhay"}, {me.displayName.split(" ")[0]}</h1>
             <p className="mt-1 flex flex-wrap items-center gap-1.5 text-sm text-ink-soft">
               {me.agency && <>{me.agency} · </>}
               {me.licenseNumber && <>Licence {me.licenseNumber} </>}

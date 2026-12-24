@@ -16,7 +16,7 @@ export interface PhAgent {
   id: string;
   name: string;
   initials: string;
-  licenseType: "REAL_ESTATE_BROKER" | "REAL_ESTATE_SALESPERSON" | "UAE_BROKER";
+  licenseType: "REAL_ESTATE_BROKER" | "REAL_ESTATE_SALESPERSON" | "UAE_BROKER" | "SA_BROKER";
   license: string; // "PRC 0031874", "DHSUD 2025-11823" or "RERA BRN 54321"
   /** UAE: the brokerage's office registration, e.g. "RERA ORN 12345" (Dubai ads show both BRN and ORN) */
   office?: string;

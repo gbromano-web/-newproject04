@@ -14,6 +14,8 @@ export const metadata: Metadata = { title: "Agent applications", robots: { index
 const when = (d: Date) => new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dubai" }).format(d);
 
 function licence(a: Applicant["application"]): { label: string; check: string } {
+  if (a.licenseType === "SA_BROKER")
+    return { label: `REGA FAL licence ${a.falLicenseNumber}`, check: "Check the FAL licence on REGA's licence lookup (rega.gov.sa), and that the name matches." };
   if (a.licenseType === "UAE_BROKER")
     return { label: `${a.uaeRegulator} ${a.uaeBrokerNumber}, office ${a.uaeOfficeNumber} (${a.emirate})`, check: `Check the broker and office numbers with the ${a.emirate} regulator.` };
   if (a.licenseType === "REAL_ESTATE_BROKER") return { label: `PRC broker licence ${a.prcLicenseNumber}`, check: "Check the licence with PRC online verification." };
@@ -45,7 +47,7 @@ async function Applications() {
                   <span className="text-xs text-ink-soft">Applied {when(new Date(p.appliedAt))}</span>
                 </div>
                 <dl className="mt-3 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
-                  <div><dt className="inline text-ink-soft">Country: </dt><dd className="inline">{p.application.country === "AE" ? "UAE" : "Philippines"}</dd></div>
+                  <div><dt className="inline text-ink-soft">Country: </dt><dd className="inline">{p.application.country === "AE" ? "UAE" : p.application.country === "SA" ? "Saudi Arabia" : "Philippines"}</dd></div>
                   <div><dt className="inline text-ink-soft">Licence: </dt><dd className="inline">{l.label}</dd></div>
                   <div><dt className="inline text-ink-soft">Email: </dt><dd className="inline break-all">{p.email}</dd></div>
                   <div><dt className="inline text-ink-soft">Mobile: </dt><dd className="inline">{p.application.mobile}</dd></div>

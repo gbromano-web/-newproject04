@@ -6,11 +6,12 @@ import clsx from "clsx";
 import { locationsFor, type LocationLevel } from "@/lib/ph/locations";
 import type { CountryCode } from "@/lib/markets";
 
-const FLAT = { PH: locationsFor("PH"), AE: locationsFor("AE") };
+const FLAT = { PH: locationsFor("PH"), AE: locationsFor("AE"), SA: locationsFor("SA") };
 
 const LEVEL_LABEL: Record<CountryCode, Record<LocationLevel, string>> = {
   PH: { REGION: "Region", PROVINCE: "Province", CITY: "City", MUNICIPALITY: "Town", BARANGAY: "Barangay", DISTRICT: "District" },
   AE: { REGION: "Region", PROVINCE: "Emirate", CITY: "City", MUNICIPALITY: "Town", BARANGAY: "Area", DISTRICT: "Community" },
+  SA: { REGION: "Region", PROVINCE: "City", CITY: "City", MUNICIPALITY: "Town", BARANGAY: "Area", DISTRICT: "District" },
 };
 
 /**

@@ -145,6 +145,25 @@ export const PHOTOS = {
     "photo-1737898415581-7dea57a1905b", "kE6Luqa4bBQ", "Prydumano Design", "prydumanodesign",
     "Open kitchen and living area with wooden furniture", ph("interior-4"),
   ),
+
+  // Saudi Arabia: hero slides and city cards. Each one checked on its Unsplash page
+  // for location (shown on the page) and the free Unsplash License (not Unsplash+).
+  riyadhKingdomCentre: unsplash(
+    "photo-1506795213373-430e921fe2ed", "f5ZB0LHwi0s", "Hala AlGhanim", "hala097",
+    "The Kingdom Centre tower in Riyadh against a pink and orange evening sky", ph("tower-1"),
+  ),
+  riyadhFaisaliah: unsplash(
+    "photo-1699023654953-ce7fd12741fb", "-ASWZHhRyFw", "Youcef Bouzouina", "youcefbouzouina",
+    "Al Faisaliah Tower in Riyadh behind a palm tree", ph("tower-2"),
+  ),
+  jeddahSunset: unsplash(
+    "photo-1601672474201-97038f7c0132", "NUSPjBIyOJE", "Saad Alfozan", "safawzan",
+    "The Red Sea at sunset off Jeddah",
+  ),
+  alulaAshar: unsplash(
+    "photo-1733896502846-c37ff5a28f5b", "XMlKElEbl7o", "Zhifei Zhou", "phoebezzf",
+    "Sandstone cliffs in the Ashar Valley, AlUla",
+  ),
 } satisfies Record<string, Photo>;
 
 export type PhotoKey = keyof typeof PHOTOS;

@@ -50,6 +50,8 @@ const siteEnv = {
   EXPO_PUSH_URL: `http://127.0.0.1:${AUTH_PORT}/--/api/v2/push/send`,
   EMAIL_FROM: "Go Search Property <hello@test.local>",
   ADMIN_EMAILS: "admin@test.local",
+  // Saudi Arabia is switched on in tests (production: once the portal holds its REGA FAL licence)
+  NEXT_PUBLIC_SA_FAL_LICENCE: "7000000001",
   // AUTH_TEST_WITHOUT_CRM=1 tests the site as it is before the CRM is set up: no settings, no migration 10
   ...(process.env.AUTH_TEST_WITHOUT_CRM ? {} : crmEnv),
 };

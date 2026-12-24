@@ -28,7 +28,7 @@ export function PhoneInput({
   const [local, setLocal] = useState("");
   const e164 = toE164(iso, local);
   const invalid = local.trim() !== "" && e164 === null;
-  const example = iso === "AE" ? "50 123 4567" : iso === "PH" ? "917 123 4567" : "Mobile number";
+  const example = iso === "AE" || iso === "SA" ? "50 123 4567" : iso === "PH" ? "917 123 4567" : "Mobile number";
 
   return (
     <div className={clsx("flex gap-2", className)}>

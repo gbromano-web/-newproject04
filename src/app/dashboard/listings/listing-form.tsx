@@ -17,7 +17,8 @@ const TITLE_TYPES: [string, string][] = [
 
 /**
  * The listing form, for both countries: pesos and sqm in the Philippines,
- * dirhams, sqft, cheques and the advertising permit in the UAE. The server
+ * dirhams, sqft, cheques and the advertising permit in the UAE; riyals, sqm and
+ * the REGA advertising licence in Saudi Arabia. The server
  * checks every field again (src/lib/server/listing-editor.ts); the browser
  * checks here only save a round trip.
  */
@@ -26,12 +27,14 @@ export function ListingForm({ id, country, locations, values }: { id?: string; c
   const v = state.values ?? values;
   const m = marketOf(country);
   const ae = country === "AE";
+  const sa = country === "SA";
+  const gulf = country !== "PH";
   const [listingType, setListingType] = useState(v.listingType);
   const [propertyType, setPropertyType] = useState(v.propertyType);
   const [locationId, setLocationId] = useState(v.locationId);
   const lotOnly = propertyType === "LOT_ONLY" || propertyType === "AGRICULTURAL";
   const unit = ae ? "sqft" : "sqm";
-  const currency = ae ? "AED" : "₱";
+  const currency = ae ? "AED" : sa ? "SAR" : "₱";
   const permit = locations.find((l) => l.id === locationId)?.permit ?? null;
   const bad = (f: keyof ListingValues) => (state.field === f ? { "aria-invalid": true as const, autoFocus: true } : {});
   const field = (f: keyof ListingValues) => clsx(input, state.field === f && "border-red-500 ring-2 ring-red-500/20");
@@ -46,12 +49,12 @@ export function ListingForm({ id, country, locations, values }: { id?: string; c
         <label className={clsx(label, "sm:col-span-2")}>
           Title
           <input name="title" required minLength={10} maxLength={120} defaultValue={v.title} className={field("title")} {...bad("title")}
-            placeholder={ae ? "2BR apartment with marina view in Dubai Marina" : "Furnished 1BR condo near High Street, BGC"} />
+            placeholder={ae ? "2BR apartment with marina view in Dubai Marina" : sa ? "3BR villa with private pool in Al Malqa, Riyadh" : "Furnished 1BR condo near High Street, BGC"} />
         </label>
         <label className={label}>
           Listing
           <select name="listingType" value={listingType} onChange={(e) => setListingType(e.target.value)} className={field("listingType")} {...bad("listingType")}>
-            {LISTING_TYPES.map((t) => <option key={t} value={t}>{m.listingTypeLabel[t]}</option>)}
+            {LISTING_TYPES.filter((t) => !sa || m.listingTypes.includes(t)).map((t) => <option key={t} value={t}>{m.listingTypeLabel[t]}</option>)}
           </select>
         </label>
         <label className={label}>
@@ -78,12 +81,12 @@ export function ListingForm({ id, country, locations, values }: { id?: string; c
         <label className={label}>
           {listingType === "RENT" ? `Rent (${currency})` : `Price (${currency})`}
           <input name="price" required inputMode="decimal" defaultValue={v.price} className={clsx(field("price"), "price")} {...bad("price")}
-            placeholder={ae ? "2,450,000" : "12,500,000"} />
+            placeholder={ae ? "2,450,000" : sa ? "2,800,000" : "12,500,000"} />
         </label>
         {listingType === "RENT" && (
           <label className={label}>
             Rent is paid
-            <select name="rentPeriod" defaultValue={v.rentPeriod || (ae ? "YEARLY" : "MONTHLY")} className={field("rentPeriod")} {...bad("rentPeriod")}>
+            <select name="rentPeriod" defaultValue={v.rentPeriod || (gulf ? "YEARLY" : "MONTHLY")} className={field("rentPeriod")} {...bad("rentPeriod")}>
               <option value="MONTHLY">per month</option>
               <option value="YEARLY">per year</option>
               <option value="DAILY">per day</option>
@@ -99,23 +102,30 @@ export function ListingForm({ id, country, locations, values }: { id?: string; c
         {listingType === "PRE_SELLING" && (
           <>
             <label className={label}>
-              {ae ? "Handover" : "Turnover"} quarter
+              {gulf ? "Handover" : "Turnover"} quarter
               <select name="turnoverQuarter" defaultValue={v.turnoverQuarter} className={field("turnoverQuarter")} {...bad("turnoverQuarter")}>
                 <option value="">Choose…</option>
                 {[1, 2, 3, 4].map((q) => <option key={q} value={q}>Q{q}</option>)}
               </select>
             </label>
             <label className={label}>
-              {ae ? "Handover" : "Turnover"} year
+              {gulf ? "Handover" : "Turnover"} year
               <input name="turnoverYear" type="number" min={new Date().getFullYear()} max={new Date().getFullYear() + 15} defaultValue={v.turnoverYear} className={field("turnoverYear")} {...bad("turnoverYear")} />
             </label>
           </>
         )}
         {listingType === "FORECLOSED" && (
           <label className={clsx(label, "sm:col-span-2")}>
-            {ae ? "Selling bank" : "Foreclosing institution"}
+            {gulf ? "Selling bank" : "Foreclosing institution"}
             <input name="foreclosingInstitution" maxLength={120} defaultValue={v.foreclosingInstitution} className={field("foreclosingInstitution")} {...bad("foreclosingInstitution")}
               placeholder={ae ? "Emirates NBD" : "Pag-IBIG Fund"} />
+          </label>
+        )}
+        {sa && (
+          <label className={clsx(label, "sm:col-span-2")}>
+            REGA advertising licence number <span className="font-normal text-ink-soft">(required to publish; shown on the listing)</span>
+            <input name="adPermitNumber" inputMode="numeric" maxLength={14} defaultValue={v.adPermitNumber} className={field("adPermitNumber")} {...bad("adPermitNumber")} />
+            <span className="mt-1 block text-xs font-normal text-ink-soft">Issue it for this property on REGA&apos;s platform before publishing. Without it the listing can only be saved as a draft.</span>
           </label>
         )}
         {ae && (
@@ -136,7 +146,7 @@ export function ListingForm({ id, country, locations, values }: { id?: string; c
         )}
         {(lotOnly || propertyType === "HOUSE_AND_LOT" || propertyType === "TOWNHOUSE" || propertyType === "COMMERCIAL" || propertyType === "WAREHOUSE") && (
           <label className={label}>
-            {ae ? "Plot" : "Lot"} area ({unit}){!lotOnly && propertyType !== "HOUSE_AND_LOT" && <span className="font-normal text-ink-soft"> (optional)</span>}
+            {gulf ? "Plot" : "Lot"} area ({unit}){!lotOnly && propertyType !== "HOUSE_AND_LOT" && <span className="font-normal text-ink-soft"> (optional)</span>}
             <input name="lotArea" inputMode="decimal" defaultValue={v.lotArea} className={field("lotArea")} {...bad("lotArea")} />
           </label>
         )}
@@ -167,7 +177,7 @@ export function ListingForm({ id, country, locations, values }: { id?: string; c
 
       <fieldset className="grid gap-4 sm:grid-cols-2">
         <legend className="mb-2 text-base font-bold text-sea-950">Ownership</legend>
-        {!ae && (
+        {!gulf && (
           <label className={label}>
             Title type <span className="font-normal text-ink-soft">(optional)</span>
             <select name="titleType" defaultValue={v.titleType} className={field("titleType")} {...bad("titleType")}>
@@ -176,10 +186,10 @@ export function ListingForm({ id, country, locations, values }: { id?: string; c
             </select>
           </label>
         )}
-        {(ae || propertyType === "CONDOMINIUM") && listingType !== "RENT" && (
+        {(gulf || propertyType === "CONDOMINIUM") && listingType !== "RENT" && (
           <label className="flex items-start gap-2.5 self-end pb-2.5 text-sm text-ink">
             <input type="checkbox" name="foreignOwnershipEligible" defaultChecked={v.foreignOwnershipEligible} className="mt-0.5 size-4 accent-sea-900" />
-            {ae ? "Freehold: open to foreign buyers" : "Open to foreign buyers (within the 40% foreign cap)"}
+            {ae ? "Freehold: open to foreign buyers" : sa ? "In a zone approved for non-Saudi ownership" : "Open to foreign buyers (within the 40% foreign cap)"}
           </label>
         )}
       </fieldset>

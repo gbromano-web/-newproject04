@@ -1,16 +1,16 @@
-// The two markets the site serves. Everything that differs between the
-// Philippines and the UAE (currency, labels, licences, paths) is read from here,
-// so pages and components stay shared.
+// The markets the site serves. Everything that differs between the
+// Philippines, the UAE and Saudi Arabia (currency, labels, licences, paths) is
+// read from here, so pages and components stay shared.
 
 import type { ListingType, PropertyType } from "./ph/listings";
 
-export type CountryCode = "PH" | "AE";
+export type CountryCode = "PH" | "AE" | "SA";
 
 export interface Market {
   code: CountryCode;
-  name: string; // "Philippines", "UAE"
+  name: string; // "Philippines", "UAE", "Saudi Arabia"
   inName: string; // "in the Philippines", "in the UAE"
-  currency: "PHP" | "AED";
+  currency: "PHP" | "AED" | "SAR";
   locale: string;
   home: string;
   search: string;
@@ -23,7 +23,7 @@ export interface Market {
   propertyTypes: PropertyType[];
   propertyTypeLabel: Record<PropertyType, string>;
   propertyTypeNoun: Record<PropertyType, string>;
-  /** Areas: the Philippines quotes square metres, the UAE square feet */
+  /** Areas: the Philippines and Saudi Arabia quote square metres, the UAE square feet */
   areaUnit: "sqm" | "sqft";
   defaultRentPeriod: "MONTHLY" | "YEARLY";
   /** Badge for listings foreigners can buy outright */
@@ -34,6 +34,15 @@ export interface Market {
   locationPlaceholder: string;
   hasViber: boolean;
   privacyLaw: string;
+  /** Short name for menus ("PH", "UAE", "KSA") and the pricing page path */
+  short: string;
+  pricing: string;
+  /** IANA time zone for dates shown to agents */
+  timeZone: string;
+  /** Word for a plot of land: "lot" (PH) or "plot" */
+  plotWord: string;
+  /** Every listing needs an advertising permit or licence number shown on the ad */
+  adNumberLabel?: string;
 }
 
 const PH: Market = {
@@ -69,6 +78,10 @@ const PH: Market = {
   locationPlaceholder: "City, barangay, district or project",
   hasViber: true,
   privacyLaw: "the Data Privacy Act of 2012",
+  short: "PH",
+  pricing: "/pricing",
+  timeZone: "Asia/Manila",
+  plotWord: "lot",
 };
 
 const AE: Market = {
@@ -104,15 +117,70 @@ const AE: Market = {
   locationPlaceholder: "Emirate, community or building",
   hasViber: false,
   privacyLaw: "the UAE Personal Data Protection Law (Federal Decree-Law No. 45 of 2021)",
+  short: "UAE",
+  pricing: "/uae/pricing",
+  timeZone: "Asia/Dubai",
+  plotWord: "plot",
 };
 
-export const MARKETS: Record<CountryCode, Market> = { PH, AE };
+const SA: Market = {
+  code: "SA",
+  name: "Saudi Arabia",
+  inName: "in Saudi Arabia",
+  currency: "SAR",
+  locale: "en-SA",
+  home: "/saudi",
+  search: "/saudi/search",
+  calculator: "/saudi/calculator",
+  listingTypes: ["SALE", "RENT", "PRE_SELLING"],
+  listingTypeLabel: { SALE: "For sale", RENT: "For rent", PRE_SELLING: "Off-plan", FORECLOSED: "Auction" },
+  tabLabel: { SALE: "Buy", RENT: "Rent", PRE_SELLING: "Off-plan", FORECLOSED: "Auction" },
+  propertyTypes: ["CONDOMINIUM", "TOWNHOUSE", "HOUSE_AND_LOT", "LOT_ONLY", "COMMERCIAL", "AGRICULTURAL", "WAREHOUSE"],
+  propertyTypeLabel: {
+    CONDOMINIUM: "Apartment", TOWNHOUSE: "Townhouse", HOUSE_AND_LOT: "Villa", LOT_ONLY: "Land",
+    COMMERCIAL: "Commercial", AGRICULTURAL: "Farm", WAREHOUSE: "Warehouse",
+  },
+  propertyTypeNoun: {
+    CONDOMINIUM: "Apartments", TOWNHOUSE: "Townhouses", HOUSE_AND_LOT: "Villas", LOT_ONLY: "Plots",
+    COMMERCIAL: "Commercial properties", AGRICULTURAL: "Farms", WAREHOUSE: "Warehouses",
+  },
+  areaUnit: "sqm",
+  defaultRentPeriod: "YEARLY",
+  ownershipBadge: "Open to non-Saudi buyers",
+  ownershipFilter: {
+    title: "Only homes non-Saudis can buy",
+    body: "In a zone approved for non-Saudi ownership, as declared by the agent. In Makkah and Madinah, individual buyers must be Muslim.",
+  },
+  saleSteps: [500_000, 1_000_000, 1_500_000, 2_000_000, 3_000_000, 5_000_000, 10_000_000, 20_000_000],
+  rentSteps: [30_000, 50_000, 75_000, 100_000, 150_000, 250_000, 500_000],
+  locationPlaceholder: "City or district",
+  hasViber: false,
+  privacyLaw: "the Saudi Personal Data Protection Law (Royal Decree M/19 of 2021)",
+  short: "KSA",
+  pricing: "/saudi/pricing",
+  timeZone: "Asia/Riyadh",
+  plotWord: "plot",
+  adNumberLabel: "REGA advertising licence",
+};
+
+export const MARKETS: Record<CountryCode, Market> = { PH, AE, SA };
+
+/**
+ * Saudi Arabia goes live only once the portal holds REGA's FAL licence for
+ * electronic real estate platforms: set NEXT_PUBLIC_SA_FAL_LICENCE (the licence
+ * number, shown in the footer) and redeploy. Until then its pages, sign-up and
+ * menus stay hidden. Read at build time.
+ */
+export const SA_FAL_LICENCE = (process.env.NEXT_PUBLIC_SA_FAL_LICENCE ?? "").trim() || null;
+export const LIVE_COUNTRIES: CountryCode[] = SA_FAL_LICENCE ? ["PH", "AE", "SA"] : ["PH", "AE"];
+export const isLive = (code: string | null | undefined): code is CountryCode => !!code && (LIVE_COUNTRIES as string[]).includes(code);
 
 export const marketOf = (code: CountryCode | undefined | null): Market => MARKETS[code ?? "PH"] ?? PH;
 
 /** The market a path belongs to, when the path says so (/uae/...). */
 export function marketFromPath(path: string): CountryCode | null {
   if (path === "/uae" || path.startsWith("/uae/")) return "AE";
+  if (path === "/saudi" || path.startsWith("/saudi/")) return "SA";
   if (path === "/" || path.startsWith("/search") || path.startsWith("/calculator")) return "PH";
   return null;
 }

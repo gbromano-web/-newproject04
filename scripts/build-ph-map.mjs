@@ -1,6 +1,6 @@
 // Generates src/lib/ph/map-geometry.ts: pre-projected SVG outlines of the
-// Philippines and the UAE (Natural Earth 1:10m via world-atlas) for the
-// search maps. The UAE view also draws its neighbours faintly for context.
+// Philippines, the UAE and Saudi Arabia (Natural Earth 1:10m via world-atlas)
+// for the search maps. The Gulf views also draw their neighbours faintly.
 // Projecting at build time keeps the 3.6 MB source out of the app bundle.
 //
 // Run: node scripts/build-ph-map.mjs
@@ -25,6 +25,7 @@ const VIEWS = {
   // Production: MapLibre GL with vector tiles for street-level zoom.
   philippines: { width: 640, height: 900, bbox: [[116.8, 4.4], [127.0, 21.3]], land: ["Philippines"], context: [] },
   uae: { width: 900, height: 700, bbox: [[51.4, 22.5], [56.6, 26.3]], land: ["United Arab Emirates"], context: ["Oman", "Saudi Arabia", "Qatar"] },
+  saudi: { width: 900, height: 760, bbox: [[34.4, 16.2], [55.8, 32.3]], land: ["Saudi Arabia"], context: ["United Arab Emirates", "Oman", "Yemen", "Qatar", "Kuwait", "Iraq", "Jordan", "Bahrain", "Egypt"] },
 };
 
 function round(path) {
@@ -63,7 +64,7 @@ export interface MapView {
   context: string;
 }
 
-export const PH_MAP_VIEWS: Record<"philippines" | "uae", MapView> = ${JSON.stringify(out, null, 2)};
+export const PH_MAP_VIEWS: Record<"philippines" | "uae" | "saudi", MapView> = ${JSON.stringify(out, null, 2)};
 
 /** Same maths as d3.geoMercator with the stored scale and translate. */
 export function project(view: MapView, lat: number, lng: number) {

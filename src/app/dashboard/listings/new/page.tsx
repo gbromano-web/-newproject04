@@ -19,7 +19,7 @@ async function NewListing() {
     <>
       <h1 className="text-2xl font-bold text-sea-950 sm:text-[32px]">Add a listing</h1>
       <p className="mt-1 text-sm text-ink-soft">
-        {country === "AE" ? "Prices in dirhams, areas in square feet." : "Prices in pesos, areas in square metres."} It is saved as a draft: add photos next, then publish.
+        {country === "AE" ? "Prices in dirhams, areas in square feet." : country === "SA" ? "Prices in riyals, areas in square metres. Have the property's REGA advertising licence number ready." : "Prices in pesos, areas in square metres."} It is saved as a draft: add photos next, then publish.
       </p>
       <div className="mt-6 rounded-2xl bg-white p-6 ring-1 ring-line sm:p-8">
         <ListingForm country={country} locations={locations} values={EMPTY_VALUES} />

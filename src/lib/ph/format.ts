@@ -28,7 +28,7 @@ export function formatPeso(value: number | string | { toString(): string }, opts
   return formatMoney(value, "PHP", opts);
 }
 
-const SYMBOL = { PHP: "₱", AED: "AED " } as const;
+const SYMBOL = { PHP: "₱", AED: "AED ", SAR: "SAR " } as const;
 export type Currency = keyof typeof SYMBOL;
 
 /** ₱4.8M, AED 2.45M, AED 135,000. Values below one million are always shown in full. */

@@ -15,7 +15,7 @@ export async function searchMetadata(searchParams: Params, country: CountryCode)
   const f = parseFilters(await searchParams, country);
   const m = marketOf(country);
   const title = searchHeading(f);
-  const how = country === "AE" ? "prices in dirhams with your currency alongside, registered brokers and permit numbers" : "prices in pesos with your currency alongside, and agents with PRC or DHSUD numbers";
+  const how = country === "AE" ? "prices in dirhams with your currency alongside, registered brokers and permit numbers" : country === "SA" ? "prices in riyals with your currency alongside, REGA-licensed brokers and advertising licence numbers" : "prices in pesos with your currency alongside, and agents with PRC or DHSUD numbers";
   return {
     title,
     description: `Browse ${title.toLowerCase()} on Go Search Property: ${how}.`,
