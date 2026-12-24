@@ -1,7 +1,7 @@
 /**
  * The website's API (gosearchproperty.com). Listings are public and read-only
  * (/api/v1); inquiries, "Show number" and chat links use the same endpoints as
- * the website, so every lead lands in the agent's Leads CRM the same way.
+ * the website, so every lead reaches the agent the same way.
  * EXPO_PUBLIC_API_URL points the app at another server (local tests, previews).
  */
 export const API_URL = (process.env.EXPO_PUBLIC_API_URL || "https://gosearchproperty.com").replace(/\/$/, "");

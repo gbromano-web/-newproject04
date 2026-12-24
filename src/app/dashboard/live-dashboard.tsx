@@ -10,7 +10,7 @@ import { decisionFor, isAdminEmail } from "@/lib/server/admin";
 import { OVER_LIMIT_GRACE_DAYS, effectivePlan, liveListingCount } from "@/lib/server/billing";
 import { countryOfLicence as marketOfLicence } from "@/lib/server/listing-editor";
 import { setLeadStatus, signOut } from "../agent/actions";
-import { STAGES, stageOf } from "@/lib/crm";
+import { STAGES, stageOf } from "@/lib/lead-status";
 
 type Icon = React.ComponentType<{ className?: string }>;
 const CHANNELS: Record<string, { label: string; icon: Icon; chip: string }> = {
@@ -50,7 +50,7 @@ export async function LiveDashboard() {
   const admin = isAdminEmail(session.email);
   if (!session.agent && admin) {
     return (
-      <Shell title="Admin" action={<div className="flex flex-wrap gap-2"><Link href="/admin/agents" className="rounded-full bg-sea-900 px-4 py-2 text-sm font-semibold text-white hover:bg-sea-800">Review agent applications</Link><Link href="/dashboard/leads" className="rounded-full px-4 py-2 text-sm font-semibold text-sea-900 ring-1 ring-line hover:bg-white">All leads</Link><Link href="/admin/data-requests" className="rounded-full px-4 py-2 text-sm font-semibold text-sea-900 ring-1 ring-line hover:bg-white">Data requests</Link><SignOut /></div>}>
+      <Shell title="Admin" action={<div className="flex flex-wrap gap-2"><Link href="/admin/agents" className="rounded-full bg-sea-900 px-4 py-2 text-sm font-semibold text-white hover:bg-sea-800">Review agent applications</Link><SignOut /></div>}>
         You are signed in as {session.email}, an admin.
       </Shell>
     );
@@ -152,10 +152,7 @@ export async function LiveDashboard() {
         </div>
 
         <section className="rounded-2xl bg-white p-6 ring-1 ring-line">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-lg font-bold text-sea-950">Inquiries</h2>
-            <Link href="/dashboard/leads" className="rounded-full bg-sea-900 px-4 py-1.5 text-sm font-semibold text-white hover:bg-sea-800">Open Leads CRM</Link>
-          </div>
+          <h2 className="text-lg font-bold text-sea-950">Inquiries</h2>
           <p className="mt-1 text-xs text-ink-soft">Buyers shared these details with you only. Use them to reply about this property, and keep them private (Data Privacy Act).</p>
           {data.leads.length === 0 ? (
             <p className="mt-4 text-sm text-ink-soft">No inquiries yet. They appear here as soon as a buyer sends one.</p>
