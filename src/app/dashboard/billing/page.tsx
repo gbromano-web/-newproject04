@@ -2,17 +2,47 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { AlertTriangle, ArrowLeft, CheckCircle2, Sparkles } from "lucide-react";
+import { AlertTriangle, ArrowLeft, CheckCircle2, ExternalLink, Sparkles } from "lucide-react";
 import { SAMPLE_DATA } from "@/lib/ph/preview";
 import { LAUNCH_OFFER, PLANS, PLAN_CURRENCY, VAT, planPrice } from "@/lib/plans";
 import { getSession } from "@/lib/server/agent-session";
 import { OVER_LIMIT_GRACE_DAYS, agentBilling, billingEnabled, checkoutOpen, effectivePlanOf, launchOfferActive, liveListingCount } from "@/lib/server/billing";
+import { connectionOf, crmApp, onePriceList } from "@/lib/server/crm/connection";
 import { countryOfLicence } from "@/lib/server/listing-editor";
 import { CheckoutButtons, ManageBilling } from "./billing-forms";
 
 export const metadata: Metadata = { title: "Plan and billing", robots: { index: false, follow: false } };
 
 const date = (d: Date) => new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "Asia/Dubai" }).format(d);
+
+/** One plan for the site and the CRM, chosen and paid in the CRM. */
+function SharedPlan({ connection, ae, launch }: { connection: { planName: string | null; listingLimit: number | null } | null; ae: boolean; launch: boolean }) {
+  const button = "mt-6 inline-flex items-center gap-2 rounded-full bg-sea-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-sea-800";
+  return (
+    <>
+      <h1 className="text-2xl font-bold text-sea-950 sm:text-[32px]">Plan and billing</h1>
+      <section className="mt-6 rounded-2xl bg-white p-6 ring-1 ring-line sm:p-8" aria-labelledby="plan-h">
+        <p className="text-sm font-semibold text-ink-soft">Your plan</p>
+        <h2 id="plan-h" className="mt-1 text-2xl font-bold text-sea-950">{connection?.planName ?? "Free"}</h2>
+        {connection?.listingLimit != null && <p className="mt-1 text-sm text-ink">Up to {connection.listingLimit} live listings</p>}
+        {launch && <p className="mt-1 text-sm text-ink-soft">Launch offer: 25 live listings free until {LAUNCH_OFFER.label}.</p>}
+        <p className="mt-4 max-w-[60ch] text-sm text-ink">
+          {connection
+            ? "Your plan covers this site and the CRM. Change it, add people or download invoices in the CRM, under Plan and billing."
+            : "One plan covers this site and the CRM. Connect the CRM first, then choose a plan there."}
+        </p>
+        {connection ? (
+          <a href={crmApp()} className={button}>Open the CRM <ExternalLink className="size-4" /></a>
+        ) : (
+          <Link href="/dashboard/crm" className={button}>Connect the CRM</Link>
+        )}
+        <p className="mt-4 text-sm">
+          <Link href={ae ? "/uae/pricing" : "/pricing"} className="font-semibold text-sea-900 underline">Compare plans</Link>
+        </p>
+      </section>
+    </>
+  );
+}
 
 async function Billing({ searchParams }: { searchParams: Promise<{ checkout?: string }> }) {
   const session = await getSession();
@@ -29,6 +59,9 @@ async function Billing({ searchParams }: { searchParams: Promise<{ checkout?: st
   const broker = PLANS[country].find((p) => p.id === "broker")!;
   const pro = PLANS[country].find((p) => p.id === "pro")!;
   const launch = launchOfferActive();
+  const shared = onePriceList();
+  const connection = shared ? await connectionOf(session.agent.id) : null;
+  if (shared && source !== "paid") return <SharedPlan connection={connection} ae={ae} launch={source === "launch"} />;
 
   return (
     <>

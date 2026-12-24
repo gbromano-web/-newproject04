@@ -1,6 +1,6 @@
 import path from "node:path";
 import { defineConfig, devices } from "@playwright/test";
-import { AUTH_PORT, BASE_URL, CRM_PORT, DB_PORT, SITE_PORT } from "./support/ports";
+import { AUTH_PORT, BASE_URL, CRM_PORT, DB_PORT, PORTAL_SECRET, SITE_PORT } from "./support/ports";
 
 const root = path.resolve(__dirname, "../..");
 
@@ -17,6 +17,9 @@ const crmEnv = {
   // The CRM is a stand-in that crm.spec.ts starts itself. Point these at a real one to test both together
   CRM_ADDRESS: process.env.AUTH_TEST_CRM_ADDRESS ?? `http://127.0.0.1:${CRM_PORT}/api/site/v1`,
   CRM_PHOTO_PREFIX: process.env.AUTH_TEST_CRM_PHOTOS ?? "https://crm-test.supabase.co/storage/v1/object/public/photos/",
+  CRM_PORTAL_SECRET: PORTAL_SECRET,
+  // AUTH_TEST_ONE_PRICE_LIST=1 runs only shared-pricing.spec.ts, with the price list shared with the CRM
+  ONE_PRICE_LIST: process.env.AUTH_TEST_ONE_PRICE_LIST ?? "",
   CRM_KEY_SECRET: Buffer.alloc(32, 7).toString("base64"),
 };
 
@@ -53,8 +56,8 @@ const siteEnv = {
 
 export default defineConfig({
   testDir: ".",
-  testMatch: /.*\.spec\.ts$/,
-  testIgnore: process.env.AUTH_TEST_WITHOUT_CRM ? /crm\.spec\.ts$/ : undefined,
+  testMatch: process.env.AUTH_TEST_ONE_PRICE_LIST ? /shared-pricing\.spec\.ts$/ : /.*\.spec\.ts$/,
+  testIgnore: process.env.AUTH_TEST_ONE_PRICE_LIST ? undefined : process.env.AUTH_TEST_WITHOUT_CRM ? /(crm|shared-pricing)\.spec\.ts$/ : /shared-pricing\.spec\.ts$/,
   // One shared Auth stand-in and database: run tests one at a time
   fullyParallel: false,
   workers: 1,
@@ -78,7 +81,7 @@ export default defineConfig({
       cwd: root,
       url: `http://127.0.0.1:${AUTH_PORT}/__health`,
       reuseExistingServer: false,
-      env: { MOCK_AUTH_PORT: String(AUTH_PORT) },
+      env: { MOCK_AUTH_PORT: String(AUTH_PORT), MOCK_SITE_URL: BASE_URL },
     },
     {
       command: "node tests/e2e/support/test-db.mjs",

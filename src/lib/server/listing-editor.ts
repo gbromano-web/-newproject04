@@ -359,7 +359,7 @@ function explain(e: unknown, country: CountryCode): never {
   throw e;
 }
 
-export type Actor = { agentId: string; userId: string; country: CountryCode; ipHash: string; verified?: boolean };
+export type Actor = { agentId: string; userId: string; country: CountryCode; ipHash: string; verified?: boolean; /** The sync checks the limit of the CRM plan instead */ ownLimit?: false };
 
 /** Creates a draft listing for the agent. Returns its id. */
 export async function createListing(a: Actor, l: CleanListing, crm?: { connectionId: string; listingId: string }): Promise<string> {
@@ -460,7 +460,7 @@ export async function setStatus(a: Actor, id: string, status: AgentStatus): Prom
   const row = cur.rows[0];
   if (!row) return "missing";
   if (status === "ACTIVE" && row.photos === 0) return "no_photos";
-  if (status === "ACTIVE" && row.status !== "ACTIVE") {
+  if (status === "ACTIVE" && row.status !== "ACTIVE" && a.ownLimit !== false) {
     // Each plan has a number of live listings (src/lib/plans.ts)
     const { plan } = await effectivePlan(a.agentId, a.country, a.verified ?? false);
     if ((await liveListingCount(a.agentId, id)) >= plan.listings) return { limit: plan.listings, plan: plan.name };

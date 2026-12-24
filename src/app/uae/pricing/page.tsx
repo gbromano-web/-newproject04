@@ -3,7 +3,7 @@ import { PricingPage } from "@/components/pricing-page";
 
 export const metadata: Metadata = {
   title: "Plans for brokers in the UAE",
-  description: "List properties across all seven emirates on Go Search Property: a free Starter plan, Pro for full-time brokers and a Brokerage plan for offices. Prices in dirhams; Pro is free during the launch offer.",
+  description: "List properties across all seven emirates on Go Search Property: start free, with 25 live listings during the launch offer, and choose a paid plan when you grow. Prices in US dollars.",
   alternates: { canonical: "/uae/pricing" },
 };
 

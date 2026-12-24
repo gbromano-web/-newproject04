@@ -128,7 +128,7 @@ export async function signUp(_: SignUpState, form: FormData): Promise<SignUpStat
   const { data, error } = await sb.auth.signUp({
     email,
     password,
-    options: { emailRedirectTo: `${site}/auth/confirm?next=/dashboard`, data: { full_name: values.fullName, application } },
+    options: { emailRedirectTo: `${site}/auth/confirm?next=/dashboard`, data: { full_name: values.fullName, name: values.fullName, application } },
   });
   if (error) {
     if (error.name === "AuthRetryableFetchError" || !error.status || error.status >= 500) {

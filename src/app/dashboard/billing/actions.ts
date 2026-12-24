@@ -7,6 +7,7 @@ import { getSession } from "@/lib/server/agent-session";
 import {
   agentBilling, billingEnabled, checkoutOpen, closeEarlierCheckout, customerFor, effectivePlanOf, launchOfferActive, priceFor, rememberCheckout, stripe,
 } from "@/lib/server/billing";
+import { onePriceList } from "@/lib/server/crm/connection";
 import { countryOfLicence } from "@/lib/server/listing-editor";
 import { log, rateLimit } from "@/lib/server/request";
 
@@ -40,6 +41,7 @@ async function current() {
 
 export async function startCheckout(_: BillingState, form: FormData): Promise<BillingState> {
   if (!billingEnabled()) return { error: OFF };
+  if (onePriceList()) return { error: "Plans are now chosen in the CRM. Refresh this page to continue." };
   const me = await current();
   if (!me) return { error: "Your session has ended. Sign in again." };
   const planId = String(form.get("plan") ?? "");

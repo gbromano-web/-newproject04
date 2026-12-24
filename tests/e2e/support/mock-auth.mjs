@@ -317,6 +317,20 @@ const server = http.createServer((req, res) => {
       users[link.email].confirmed = true;
       return send(200, issue(link.email));
     }
+    // OAuth server: "auth-ok" is a request of the CRM, which the user confirms once
+    const oauth = /^\/auth\/v1\/oauth\/authorizations\/([\w-]+)(\/consent)?$/.exec(url.pathname);
+    if (oauth) {
+      const s = accessTokens.get(bearer);
+      if (!s) return send(401, { code: 401, error_code: "no_authorization", msg: "This endpoint requires a valid Bearer token" });
+      if (oauth[1] !== "auth-ok") return send(404, { code: 404, error_code: "oauth_authorization_not_found", msg: "authorization not found" });
+      const done = (answer) => send(200, { redirect_url: `${process.env.MOCK_SITE_URL}/api/health?${answer}` });
+      if (oauth[2]) {
+        if (data.action === "approve") users[s.email].consented = true;
+        return done(data.action === "approve" ? "code=allowed" : "error=access_denied");
+      }
+      if (users[s.email].consented) return done("code=allowed");
+      return send(200, { authorization_id: oauth[1], redirect_uri: process.env.MOCK_SITE_URL, client: { id: "crm", name: "The CRM", uri: "", logo_uri: "" }, user: { id: users[s.email].id, email: s.email }, scope: "openid email profile" });
+    }
     if (url.pathname === "/auth/v1/recover") return send(200, {});
     // Sign-up with "Confirm email" on, as in the real project
     if (url.pathname === "/auth/v1/signup") {

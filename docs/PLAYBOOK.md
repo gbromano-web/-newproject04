@@ -537,7 +537,7 @@ What the site does in code:
 CLI equivalent: `vercel firewall managed-rulesets update ai-bots --group ai-crawlers --action deny --yes`, `... --group ai-assistants --action off --yes`, `vercel firewall managed-rulesets update bot-protection --action log --yes`, then `vercel firewall publish`.
 
 ### 3.23 Leads CRM: removed 24 Dec 2026
-The built-in Leads CRM (added 8 Dec, PRs #31, #34, #36) was removed at the owner's request, to be replaced by the owner's own CRM (connection to follow). Its data at removal (8 TEST leads and their history) was exported to `leads-crm-export-2026-12-24.csv` and given to the owner.
+The built-in Leads CRM (added 8 Dec, PRs #31, #34, #36) was removed at the owner's request, to be replaced by the owner's own CRM (3.25). Its data at removal (8 TEST leads and their history) was exported to `leads-crm-export-2026-12-24.csv` and given to the owner.
 - **Still there:** every inquiry, "Show number", WhatsApp and Viber lead is saved in `Lead` (`src/lib/server/leads.ts`), the lead email alert to the agent (3.21), and the agent dashboard's **Inquiries** list with a status dropdown (statuses in `src/lib/lead-status.ts`: New, Contacted, Viewing, Offer, Won, Lost, Spam; changes go to `AuditLog` as `lead.status_changed`).
 - **Gone:** `/dashboard/leads` (List/Kanban, Viewing as, export), `/admin/data-requests`, the app's agent sign-in, lead screens and push alerts, and `/api/v1/agent/*`.
 - **Database:** the CRM's columns and tables (`Lead.assignedAgentId`, `rating`, complaint fields, `LeadEvent.actor`, `DataRequest`, `DevicePushToken`) were left in place, unused, so nothing had to be dropped. Drop them only with a backup and a migration.
@@ -550,6 +550,38 @@ Expo (SDK 58) app for buyers, one codebase for both phones. Bundle id / package 
 - **Saved homes and country** stay on the phone (AsyncStorage), like the website.
 - **API changes:** add fields freely; never rename or remove one while older app versions are installed.
 - ⚠️ **BotID:** phone apps can't pass Vercel BotID. While `BOTID_MODE` is `log` (now) nothing changes. **Before switching to `enforce`**, the app's inquiries and number reveals need Apple App Attest / Google Play Integrity checks (stage 3, they need the Apple and Google accounts); otherwise "Send inquiry" and "Show number" stop working in the app.
+
+### 3.25 The owner's CRM (`/dashboard/crm`, `/oauth/consent`, `/api/cron/crm-sync`)
+The CRM is a separate system with its own code (private repository `gosearchproperty`), database and address. Agents manage listings and inquiries there; this site shows the listings and sends the inquiries. **Everything here is hidden until its settings and migration `10_crm_connection` are in place.**
+
+**One sign-in.** This site's Supabase project is an OAuth server and the CRM's project trusts it as a provider (`custom:gosearchproperty`). "Continue with Go Search Property" in the CRM leads to `/oauth/consent` here, where a signed-in agent confirms once. The CRM gets the name and email address, never the password.
+
+**Connecting** (`src/lib/server/crm/connection.ts`):
+1. `/dashboard/crm/start` puts a random secret in the cookie `gsp_crm` and sends the agent to the CRM with only its hash.
+2. The agent picks a workspace there and confirms. The CRM sends them back to `/dashboard/crm/connected` with a code that works once, for 10 minutes.
+3. The server exchanges code, secret and `CRM_PORTAL_SECRET` for a key. A code without the cookie is worthless, so a link from someone else connects nothing. The key is stored encrypted with `CRM_KEY_SECRET`.
+
+Only agents with a checked licence can connect. A connection covers the agent and, for a broker, the salespersons they supervise (`Agent."supervisingBrokerId"`), matched by email address.
+
+**Listings** (`sync.ts`, `mapping.ts`): read every 5 minutes, only what changed, and everything once a day. The same licence, permit, place and photo rules apply as in the editor; a refused listing shows its reason in the CRM. Such a listing cannot be edited here. What the team rejects or pauses stays that way. After disconnecting, the listings stay and can be edited here again.
+
+**Inquiries** (`leads.ts`): saved in `Lead` first, then sent. If the CRM is down, the agent gets the usual email, and `CrmLeadDelivery` tries again with growing pauses.
+
+**Plan and limit:** the CRM names the plan and its live listings with every run (`CrmConnection."planName"`, `"listingLimit"`). The higher of that and the agent's plan here counts, so the launch offer and existing subscriptions keep their value. Over the limit, the newest listings are paused after 14 days. `enforce_plan_limits()` leaves CRM listings alone.
+
+**One price list:** with `ONE_PRICE_LIST=1`, `/pricing` and `/uae/pricing` show `SHARED_PLANS` from `src/lib/plans.ts`, and new plans are chosen and paid in the CRM. Existing subscriptions continue and are still managed on `/dashboard/billing`. The amounts are charged by the CRM's Stripe prices and the limits come from the CRM's `src/server/entitlements.ts`: change them together with `SHARED_PLANS`. The pages are built in advance: redeploy after changing the setting.
+
+**Switching it on, in this order:**
+1. Back up the database, then apply migration `10_crm_connection` and `prisma/sql/app-role.sql` again (rights on the new tables).
+2. Supabase → Authentication → JWT Keys: use an asymmetric signing key (needed for OpenID sign-in). → OAuth Server: turn it on, authorization path `/oauth/consent`, dynamic registration **off**. → OAuth Apps: add the CRM, confidential, with the redirect address `https://<CRM project>.supabase.co/auth/v1/callback`.
+3. In the CRM's Supabase project: Authentication → Providers → custom provider `gosearchproperty` with this project's issuer (`https://<site project>.supabase.co/auth/v1`), the client ID and secret from step 2, and the scopes `openid email profile`.
+4. Set the `CRM_*` settings (section 4) and redeploy.
+5. Connect a test agent and publish one listing. Then run `prisma/sql/crm-sync-job.sql` for the 5-minute job.
+6. Set `ONE_PRICE_LIST=1` only when the CRM can take payments.
+
+**Switching it off:** remove `CRM_ADDRESS` and redeploy. Listings stay as they are, and inquiries stay in the dashboard and go out by email.
+
+**Erasing a buyer:** `erase_user()` clears this site only. Erase the contact in the CRM as well.
 
 ## 4. Configuration
 
@@ -569,6 +601,8 @@ Expo (SDK 58) app for buyers, one codebase for both phones. Bundle id / package 
 | `BOTID_MODE` | Vercel | `log` (default) or `enforce` (3.22) |
 | `ADMIN_EMAILS` | Vercel | Who may open `/admin/agents` and gets new-application emails (comma-separated) |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `LIVE_PAYMENTS_APPROVED`, `CRON_SECRET`, `STRIPE_AUTOMATIC_TAX` | Vercel (payments, 3.19) | See 3.19 |
+| `CRM_ADDRESS`, `CRM_PHOTO_PREFIX`, `CRM_KEY_SECRET`, `CRM_PORTAL_SECRET` | Vercel (CRM, 3.25), all four or none | The CRM's website address (`https://…/api/site/v1`); where its photos start; 32 random bytes in base64 that encrypt the stored keys (changing it means every agent connects again); the secret shared with the CRM (`PORTAL_SECRET` there) |
+| `ONE_PRICE_LIST` | Vercel, optional | `1`: the price list shared with the CRM (3.25). **Build-time**: redeploy after changing |
 
 **Supabase Auth settings that production needs** (dashboard → Authentication):
 
@@ -989,6 +1023,7 @@ Search Vercel logs for these:
 | Bots | `bot.checked`, `bot.detected` (with `enforced`), `bot.check_failed`, `lead.chat_rate_limited`, `lead.reveal_rate_limited` |
 | Email | `email.sent`, `email.failed` (check the Resend dashboard), `email.skipped` (no key set) |
 | Admin | `admin.agent_approved`, `admin.agent_rejected` |
+| CRM | `crm.connected`, `crm.disconnected`, `crm.connect_failed`, `crm.synced`, `crm.sync_failed`, `crm.listing_failed`, `crm.paused_over_limit`, `crm.lead_sent`, `crm.lead_failed` (`final`: given up, the inquiry is still in `Lead`), `crm.run_failed`, `oauth.decision_failed` |
 | Mobile API | `api.rate_limited`, `api.listings_failed`, `api.listing_failed` |
 | Billing | `billing.live_blocked` (live key without approval), `billing.control_unreadable` (kill-switch table missing: checkout closed), `billing.refunded`, `billing.dispute_opened` (act in Stripe), `billing.dispute_closed`, `billing.reconciled`, `billing.reconcile_failed`, `billing.checkout_started`, `billing.checkout_failed`, `billing.portal_failed`, `billing.synced`, `billing.payment_failed`, `billing.webhook_bad_signature` (repeated = someone probing, or the wrong secret in Vercel), `billing.webhook_failed` (Stripe will retry), `billing.subscription_unmatched`, `billing.schema_missing` (migration 4 not applied) |
 
@@ -997,7 +1032,7 @@ Search Vercel logs for these:
 ## 9. Tests
 
 **Commands:**
-- `npm run test:e2e`: everything, 97 tests, about 6 minutes including the build.
+- `npm run test:e2e`: everything, 109 tests, about 6 minutes including the build.
 - `npm run test:auth`: the account-related subset.
 - `AUTH_TEST_SKIP_BUILD=1 npm run test:e2e`: rerun without rebuilding.
 
@@ -1021,6 +1056,11 @@ Search Vercel logs for these:
 | `listings` | listing editor: details, price, photos, publishing, ownership, verification |
 | `admin` | admin screen: access, approve, blocked cases, decline with reason, emails |
 | `billing` | Stripe checkout in pesos and dirhams, signed and forged webhooks, repeated events, past-due and cancelled plans, the customer portal, live-listing limits |
+| `crm` | connecting with one click, listings in, inquiries out, limits, outages, against a stand-in for the CRM |
+| `oauth` | signing in to the CRM with an account of this site |
+| `shared-pricing` | the price list shared with the CRM; runs alone with `AUTH_TEST_ONE_PRICE_LIST=1 npm run test:e2e` |
+
+`AUTH_TEST_WITHOUT_CRM=1 npm run test:e2e` runs the site without the CRM's settings and without its migration.
 
 **Practice:** **add a test that reproduces a bug before fixing it.** Rerun with `--repeat-each=3` to catch flaky tests.
 
