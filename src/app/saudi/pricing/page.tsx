@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { redirect } from "next/navigation";
 import { PricingPage } from "@/components/pricing-page";
 import { SA_FAL_LICENCE } from "@/lib/markets";
 
@@ -10,6 +10,6 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-  if (!SA_FAL_LICENCE) notFound();
+  if (!SA_FAL_LICENCE) redirect("/saudi");
   return <PricingPage country="SA" />;
 }

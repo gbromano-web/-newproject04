@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { redirect } from "next/navigation";
 import { SaMortgageCalculator } from "@/components/saudi/mortgage-calculator";
 import { SA_FAL_LICENCE } from "@/lib/markets";
 
@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 };
 
 export default function SaudiCalculatorPage() {
-  if (!SA_FAL_LICENCE) notFound();
+  if (!SA_FAL_LICENCE) redirect("/saudi");
   return (
     <div className="mx-auto max-w-4xl px-4 py-14 sm:px-6">
       <h1 className="text-3xl font-bold leading-tight text-sea-950 sm:text-[44px]">What will your home cost?</h1>
