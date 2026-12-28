@@ -599,7 +599,7 @@ The third market: riyals (SAR), square metres, rent yearly, menus "KSA". Everyth
 
 **Calculator** (`src/lib/saudi/financing.ts`): SAMA loan-to-value 90% for a citizen's first home, otherwise 70%; non-residents cash; banks' resident rates 4.1 to 5% (Arab News, Jan 2026); transaction tax 5%; non-Saudi fee 2% in the four cities; brokerage 2.5% unless agreed otherwise (Brokerage Law, art. 14). Check the rates every quarter.
 
-**Live database:** `20_saudi_market` (repo migration `11_saudi_market`) and `21_saudi_rules` (the licence and listing rules from `postgis.sql`) applied 24 Dec 2026, and the 35 Saudi places added (only the `saudi/…` rows of `npm run seed:sql`). Note: the CRM connection's migration `10_crm_connection` is **not** on the live database yet (3.25 step 1).
+**Live database:** `20_saudi_market` (repo migration `11_saudi_market`) and `21_saudi_rules` (the licence and listing rules from `postgis.sql`) applied 24 Dec 2026, and the 35 Saudi places added (only the `saudi/…` rows of `npm run seed:sql`). The CRM connection's migration `10_crm_connection` was applied live on 28 Dec 2026 as `22_crm_connection` (with its `gsp_app` grants); the live plan-limit job before it is kept for rollback. Still to do by the owner: the 5-minute sync schedule (`prisma/sql/crm-sync-job.sql`, 3.25).
 
 **Not yet:** the mobile app shows Philippine and UAE listings only; Arabic pages.
 
