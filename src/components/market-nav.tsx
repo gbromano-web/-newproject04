@@ -94,6 +94,7 @@ const NAV: Record<CountryCode, { href: string; label: string; wide?: boolean }[]
 
 export function MarketNav() {
   const code = useMarket();
+  if (!isLive(code)) return null; // coming soon: nothing to browse yet
   return (
     <nav aria-label={`${MARKETS[code].name} listings`} className="hidden items-center gap-6 whitespace-nowrap text-[15px] font-medium text-ink-soft lg:flex">
       {NAV[code].map((n) => (
@@ -110,8 +111,9 @@ const ALL_COUNTRIES: { code: CountryCode; short: string; full: string; dial: str
   { code: "AE", short: "UAE", full: "United Arab Emirates", dial: "+971" },
   { code: "SA", short: "KSA", full: "Saudi Arabia", dial: "+966" },
 ];
-/** Only markets that are switched on (Saudi Arabia waits for the portal's FAL licence) */
-const COUNTRIES = ALL_COUNTRIES.filter((c) => isLive(c.code));
+/** Every market is in the menu; one that isn't switched on yet (Saudi Arabia, until the
+ *  portal's FAL licence) is marked "Soon" and opens its coming-soon page. */
+const COUNTRIES = ALL_COUNTRIES.map((c) => ({ ...c, soon: !isLive(c.code) }));
 
 /**
  * Country selector: flag, country and calling code. Choosing a country opens
@@ -165,19 +167,25 @@ export function CountrySwitch() {
                 onClick={(e) => {
                   // A full page load: links to "/" prefetched earlier may hold the location redirect
                   e.preventDefault();
-                  try {
-                    document.cookie = `${CHOICE_COOKIE}=${c.code}; path=/; max-age=31536000; samesite=lax${location.protocol === "https:" ? "; secure" : ""}`;
-                  } catch {
-                    /* cookies blocked: location decides "/" */
+                  // A coming-soon market is shown but not remembered: "/" keeps working as before
+                  if (!c.soon) {
+                    try {
+                      document.cookie = `${CHOICE_COOKIE}=${c.code}; path=/; max-age=31536000; samesite=lax${location.protocol === "https:" ? "; secure" : ""}`;
+                    } catch {
+                      /* cookies blocked: location decides "/" */
+                    }
+                    remember(c.code);
                   }
-                  remember(c.code);
                   setOpen(false);
                   window.location.assign(MARKETS[c.code].home);
                 }}
                 className={clsx("flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm hover:bg-mist", c.code === code ? "font-semibold text-sea-950" : "text-ink")}
               >
                 <Flag code={c.code} className="h-4 w-6" />
-                <span className="flex-1">{c.full}</span>
+                <span className="flex-1">
+                  {c.full}
+                  {c.soon && <span className="ml-2 rounded-full bg-sand-100 px-2 py-0.5 text-[11px] font-semibold text-sea-900">Soon</span>}
+                </span>
                 <span className="price text-xs text-ink-soft">{c.dial}</span>
                 {c.code === code && <Check className="size-4 text-lagoon-600" aria-hidden />}
               </Link>

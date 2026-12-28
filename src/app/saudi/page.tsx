@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowRight, ArrowUpRight, BadgeCheck, Calculator, FileCheck2, Globe2, Landmark, MapPinned, ReceiptText, UserRoundCheck } from "lucide-react";
 import { ListingsSkeleton } from "@/components/ph/latest-listings";
@@ -14,7 +13,9 @@ import { locationsFor } from "@/lib/ph/locations";
 import { SA_FAL_LICENCE } from "@/lib/markets";
 import { NON_SAUDI_FEE_PERCENT, RETT_PERCENT } from "@/lib/saudi/financing";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = !SA_FAL_LICENCE
+  ? { title: "Saudi Arabia: coming soon", robots: { index: false, follow: true }, alternates: { canonical: "/saudi" } }
+  : {
   title: "Villas, apartments and off-plan property for sale and rent in Saudi Arabia",
   description:
     "Search villas, apartments and off-plan homes in Riyadh, Jeddah and across the Kingdom, from REGA-licensed brokers, with the advertising licence on every listing and prices in riyals and your currency.",
@@ -87,7 +88,7 @@ const textLink = "group inline-flex items-center gap-1.5 text-sm font-semibold t
 const source = "underline underline-offset-2 hover:text-white/80";
 
 export default function SaudiHomePage() {
-  if (!SA_FAL_LICENCE) notFound(); // switched on with the portal's FAL licence (src/lib/markets.ts)
+  if (!SA_FAL_LICENCE) return <ComingSoon />; // switched on with the portal's FAL licence (src/lib/markets.ts)
   const flat = locationsFor("SA");
   const popular = POPULAR.map((name) => flat.find((l) => l.name === name)!).map((l) => ({ key: l.key, label: l.aliases.find((a) => a.length <= 4) ?? l.name }));
 
@@ -204,5 +205,36 @@ export default function SaudiHomePage() {
         </div>
       </section>
     </>
+  );
+}
+
+/**
+ * Shown until the portal holds REGA's FAL licence for electronic real estate
+ * platforms: no listings, no search and no broker sign-up, only the notice.
+ */
+function ComingSoon() {
+  return (
+    <section className="relative isolate overflow-hidden">
+      <div className="absolute inset-0 -z-10">
+        <ScenePhoto photo="riyadhKingdomCentre" scene="skyline" uid="saudi-soon" sizes="100vw" priority />
+      </div>
+      <div className="grain absolute inset-0 -z-10 bg-gradient-to-b from-sea-950/70 via-sea-950/60 to-sea-950/85" />
+      <div className="mx-auto flex min-h-[70vh] max-w-3xl flex-col items-center justify-center px-4 py-24 text-center text-white sm:px-6">
+        <span className="rounded-full bg-white/15 px-4 py-1.5 text-sm font-semibold ring-1 ring-white/30 backdrop-blur-md">Coming soon</span>
+        <h1 className="mt-6 text-[40px] font-bold leading-[1.05] sm:text-6xl">Saudi Arabia is on its way</h1>
+        <p className="mt-5 max-w-2xl text-[17px] leading-relaxed text-white/90">
+          Property websites in Saudi Arabia need a licence from the Real Estate General Authority (REGA). We are applying for ours, and Saudi listings from REGA-licensed brokers will appear here once it is granted.
+        </p>
+        <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-white/75">Until then, no Saudi properties are advertised on Go Search Property.</p>
+        <div className="mt-9 flex flex-wrap justify-center gap-3">
+          <Link href="/uae" className="rounded-full bg-mango-500 px-5 py-3 text-sm font-bold text-sea-950 transition-colors hover:bg-mango-400">Browse the UAE</Link>
+          <Link href="/" className="rounded-full px-5 py-3 text-sm font-semibold text-white ring-1 ring-white/40 transition-colors hover:bg-white/10">Browse the Philippines</Link>
+        </div>
+        <p className="mt-10 text-sm text-white/70">
+          A broker in Saudi Arabia?{" "}
+          <Link href="/contact" className="font-semibold text-white underline underline-offset-2 hover:text-mango-300">Contact us</Link> to hear when listing opens.
+        </p>
+      </div>
+    </section>
   );
 }
