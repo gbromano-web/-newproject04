@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AlertTriangle, BadgeCheck, Calculator, Clock, CreditCard, LogOut, Mail, MessageCircle, Pencil, Phone, Plus, RefreshCw } from "lucide-react";
+import { thaiLicence } from "@/lib/thailand/licence";
 import { WhatsAppIcon } from "@/components/icons";
 import { ListingPhoto } from "@/components/ph/listing-photo";
 import { formatListingPrice } from "@/lib/ph/format";
@@ -68,7 +69,9 @@ export async function LiveDashboard() {
       );
     }
     const licence =
-      a.licenseType === "SA_BROKER"
+      a.licenseType === "TH_AGENT"
+        ? thaiLicence(a.thaiCompanyNumber, a.thaiAssociationNumber)
+        : a.licenseType === "SA_BROKER"
         ? `REGA FAL ${a.falLicenseNumber}`
         : a.licenseType === "UAE_BROKER"
         ? `${a.uaeRegulator} ${a.uaeBrokerNumber} (${a.emirate})`
@@ -106,7 +109,7 @@ export async function LiveDashboard() {
       <div className="mx-auto max-w-[1280px] space-y-6 px-4 py-8 sm:px-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-sea-950 sm:text-[32px]">{me.licenseType === "UAE_BROKER" || me.licenseType === "SA_BROKER" ? "Welcome" : "Mabuhay"}, {me.displayName.split(" ")[0]}</h1>
+            <h1 className="text-2xl font-bold text-sea-950 sm:text-[32px]">{me.licenseType === "TH_AGENT" ? "Sawasdee" : me.licenseType === "UAE_BROKER" || me.licenseType === "SA_BROKER" ? "Welcome" : "Mabuhay"}, {me.displayName.split(" ")[0]}</h1>
             <p className="mt-1 flex flex-wrap items-center gap-1.5 text-sm text-ink-soft">
               {me.agency && <>{me.agency} · </>}
               {me.licenseNumber && <>Licence {me.licenseNumber} </>}

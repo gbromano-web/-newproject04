@@ -35,6 +35,8 @@ export const CURRENCIES: CurrencyInfo[] = [
   { code: "GBP", symbol: "£", name: "British pound", phpPerUnit: 84.9815, locale: "en-GB" },
   { code: "AED", symbol: "AED ", name: "UAE dirham", phpPerUnit: 17.2667, locale: "en-AE" },
   { code: "SAR", symbol: "SAR ", name: "Saudi riyal", phpPerUnit: 16.9036, locale: "en-SA" },
+  // Added 28 Dec 2026 (investing.com THB/PHP close, 24 Dec 2026); refresh with the others
+  { code: "THB", symbol: "฿", name: "Thai baht", phpPerUnit: 1.8893, locale: "en-TH" },
 ];
 
 const getCurrency = (code: string) => CURRENCIES.find((c) => c.code === code) ?? CURRENCIES[0];

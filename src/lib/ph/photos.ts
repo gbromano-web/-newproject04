@@ -164,6 +164,20 @@ export const PHOTOS = {
     "photo-1733896502846-c37ff5a28f5b", "XMlKElEbl7o", "Zhifei Zhou", "phoebezzf",
     "Sandstone cliffs in the Ashar Valley, AlUla",
   ),
+
+  // Thailand: checked on Unsplash pages for location and the free licence (28 Dec 2026)
+  bangkokRiverNight: unsplash(
+    "photo-1729658189582-3c4e13cb213b", "g8FVrGbpUrI", "allPhoto Bangkok", "allphotobangkok",
+    "Bangkok's skyline at night across the Chao Phraya River, seen from Icon Siam",
+  ),
+  bangkokTowers: unsplash(
+    "photo-1521566878949-d0febfb1e9bb", "k3fmuSvQi2A", "Joshua Rawson-Harris", "joshrh19",
+    "High-rise towers in central Bangkok from above",
+  ),
+  phuketBeach: unsplash(
+    "photo-1687622675019-2f2c5aaebe38", "v6qTdfXEnO4", "Ben Koorengevel", "benkoorengevel",
+    "A beach in Phuket with palm trees and a hammock",
+  ),
 } satisfies Record<string, Photo>;
 
 export type PhotoKey = keyof typeof PHOTOS;

@@ -2,6 +2,16 @@ import type { CountryCode } from "@/lib/markets";
 
 /** Small national flags drawn as SVG, so they look the same on every system (emoji flags do not show on Windows). */
 export function Flag({ code, className = "h-3.5 w-5" }: { code: CountryCode; className?: string }) {
+  if (code === "TH") {
+    // Red, white, blue (double width), white, red
+    return (
+      <svg viewBox="0 0 9 6" className={`${className} shrink-0 rounded-[2px] ring-1 ring-black/10`} aria-hidden>
+        <rect width="9" height="6" fill="#A51931" />
+        <rect y="1" width="9" height="4" fill="#F4F5F8" />
+        <rect y="2" width="9" height="2" fill="#2D2A4A" />
+      </svg>
+    );
+  }
   if (code === "SA") {
     // Simplified at this size: the green field with the white inscription and sword as lines
     return (

@@ -95,10 +95,13 @@ ALTER TABLE "Agent" ADD CONSTRAINT agent_license_fields
                                         AND NULLIF(btrim("uaeRegulator"), '') IS NOT NULL
     -- Saudi Arabia: FAL licence from the Real Estate General Authority (REGA)
     WHEN 'SA_BROKER'               THEN NULLIF(btrim("falLicenseNumber"), '') IS NOT NULL
+    -- Thailand has no agent licence: a company registration (DBD) or association membership
+    WHEN 'TH_AGENT'                THEN NULLIF(btrim("thaiCompanyNumber"), '') IS NOT NULL
+                                        OR NULLIF(btrim("thaiAssociationNumber"), '') IS NOT NULL
     ELSE FALSE -- a new licence type must be added here explicitly (NULL would pass the CHECK)
   END);
 
--- ─── Market rules (Philippines / UAE / Saudi Arabia) ────────────────────────
+-- ─── Market rules (Philippines / UAE / Saudi Arabia / Thailand) ─────────────
 ALTER TABLE "Property" DROP CONSTRAINT IF EXISTS property_rent_cheques;
 ALTER TABLE "Property" ADD CONSTRAINT property_rent_cheques
   CHECK ("rentCheques" IS NULL OR "rentCheques" BETWEEN 1 AND 12);
@@ -120,7 +123,7 @@ BEGIN
     FROM "Location" l WHERE l.id = NEW."locationId";
   SELECT a."licenseType" INTO v_license FROM "Agent" a WHERE a.id = NEW."agentId";
 
-  IF v_country IS DISTINCT FROM (CASE v_license WHEN 'UAE_BROKER' THEN 'AE' WHEN 'SA_BROKER' THEN 'SA' ELSE 'PH' END)::"Country" THEN
+  IF v_country IS DISTINCT FROM (CASE v_license WHEN 'UAE_BROKER' THEN 'AE' WHEN 'SA_BROKER' THEN 'SA' WHEN 'TH_AGENT' THEN 'TH' ELSE 'PH' END)::"Country" THEN
     RAISE EXCEPTION 'Listing %: a % listing needs an agent licensed in that country', NEW.slug, v_country
       USING ERRCODE = 'check_violation';
   END IF;

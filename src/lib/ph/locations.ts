@@ -1,5 +1,6 @@
 import type { CountryCode } from "../markets";
 import { SA_LOCATIONS } from "../saudi/locations";
+import { TH_LOCATIONS } from "../thailand/locations";
 import { UAE_LOCATIONS } from "../uae/locations";
 
 // Starter location tree: Region > Province > City > District/CBD.
@@ -216,12 +217,12 @@ export interface FlatLocation {
 
 /**
  * Flattens a tree parent-first, so rows can be inserted in order.
- * UAE keys start with "uae/" and Saudi keys with "saudi/", so they can never collide with Philippine ones.
+ * UAE keys start with "uae/", Saudi keys with "saudi/" and Thai keys with "thailand/", so they can never collide with Philippine ones.
  */
 export function flattenLocations(nodes = PH_LOCATIONS, parent: FlatLocation | null = null, country: CountryCode = "PH"): FlatLocation[] {
   return nodes.flatMap((n) => {
     const own = slugify(n.name);
-    const key = parent ? `${parent.key}/${own}` : country === "AE" ? `uae/${own}` : country === "SA" ? `saudi/${own}` : own;
+    const key = parent ? `${parent.key}/${own}` : country === "AE" ? `uae/${own}` : country === "SA" ? `saudi/${own}` : country === "TH" ? `thailand/${own}` : own;
     // "Bonifacio Global City, Taguig" — show the nearest city for districts, the province for cities
     const displayName = parent && n.level !== "REGION" && parent.level !== "REGION" ? `${n.name}, ${parent.name}` : n.name;
     const row: FlatLocation = {
@@ -244,9 +245,9 @@ export function flattenLocations(nodes = PH_LOCATIONS, parent: FlatLocation | nu
 
 /** Every place in every market, Philippines first. */
 export function allLocations(): FlatLocation[] {
-  return [...flattenLocations(PH_LOCATIONS, null, "PH"), ...flattenLocations(UAE_LOCATIONS, null, "AE"), ...flattenLocations(SA_LOCATIONS, null, "SA")];
+  return [...flattenLocations(PH_LOCATIONS, null, "PH"), ...flattenLocations(UAE_LOCATIONS, null, "AE"), ...flattenLocations(SA_LOCATIONS, null, "SA"), ...flattenLocations(TH_LOCATIONS, null, "TH")];
 }
 
 /** Places in one market. */
 export const locationsFor = (country: CountryCode) =>
-  country === "AE" ? flattenLocations(UAE_LOCATIONS, null, "AE") : country === "SA" ? flattenLocations(SA_LOCATIONS, null, "SA") : flattenLocations(PH_LOCATIONS, null, "PH");
+  country === "AE" ? flattenLocations(UAE_LOCATIONS, null, "AE") : country === "SA" ? flattenLocations(SA_LOCATIONS, null, "SA") : country === "TH" ? flattenLocations(TH_LOCATIONS, null, "TH") : flattenLocations(PH_LOCATIONS, null, "PH");

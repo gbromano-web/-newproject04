@@ -1,5 +1,6 @@
 import "server-only";
 import { connection } from "next/server";
+import { thaiLicence } from "@/lib/thailand/licence";
 import { LISTINGS, agentOf, latestListings as sampleLatest, type PhAgent, type PhListing, type NearbyPlace } from "@/lib/ph/listings";
 import { SAMPLE_DATA } from "@/lib/ph/preview";
 import { searchListings as searchSamples, type SearchFilters } from "@/lib/ph/search";
@@ -22,7 +23,7 @@ const MAX_RESULTS = 200;
 
 interface AgentJson {
   id: string; displayName: string; licenseType: PhAgent["licenseType"]; prc: string | null; dhsud: string | null;
-  uaeBroker: string | null; uaeRegulator: string | null; uaeOffice: string | null; fal?: string | null;
+  uaeBroker: string | null; uaeRegulator: string | null; uaeOffice: string | null; fal?: string | null; thCompany?: string | null; thAssoc?: string | null;
   verification: string; agency: string | null; mobile: string; viber: string | null; whatsapp: string | null;
   languages: string[] | null; reply: number | null;
 }
@@ -79,7 +80,9 @@ function toAgent(a: AgentJson): PhAgent {
     initials,
     licenseType: a.licenseType,
     license:
-      a.licenseType === "SA_BROKER"
+      a.licenseType === "TH_AGENT"
+        ? thaiLicence(a.thCompany, a.thAssoc)
+        : a.licenseType === "SA_BROKER"
         ? `REGA FAL ${a.fal ?? ""}`.trim()
         : a.licenseType === "UAE_BROKER"
         ? `${a.uaeRegulator ?? ""} ${a.uaeBroker ?? ""}`.trim()
@@ -92,7 +95,7 @@ function toAgent(a: AgentJson): PhAgent {
     mobile,
     viber: a.viber || mobile,
     whatsapp: (a.whatsapp || mobile).replace(/\D/g, ""),
-    languages: a.languages?.length ? a.languages : a.licenseType === "UAE_BROKER" || a.licenseType === "SA_BROKER" ? ["English", "Arabic"] : ["English", "Filipino"],
+    languages: a.languages?.length ? a.languages : a.licenseType === "UAE_BROKER" || a.licenseType === "SA_BROKER" ? ["English", "Arabic"] : a.licenseType === "TH_AGENT" ? ["English", "Thai"] : ["English", "Filipino"],
     replyTime: replyText(a.reply),
   };
 }
@@ -159,7 +162,7 @@ SELECT p.id, loc.country::text AS country, p."adPermitNumber", p."rentCheques",
   COALESCE((SELECT x.name FROM "Location" x WHERE (x.id = loc.id OR x.id = ANY(loc."ancestorIds")) AND x.level IN ('CITY','MUNICIPALITY') LIMIT 1), loc.name) AS city,
   (SELECT x.name FROM "Location" x WHERE (x.id = loc.id OR x.id = ANY(loc."ancestorIds")) AND x.level = 'PROVINCE' LIMIT 1) AS province,
   json_build_object('id', a.id, 'displayName', a."displayName", 'licenseType', a."licenseType", 'prc', a."prcLicenseNumber",
-    'dhsud', a."dhsudAccreditationNumber", 'uaeBroker', a."uaeBrokerNumber", 'uaeRegulator', a."uaeRegulator", 'uaeOffice', a."uaeOfficeNumber", 'fal', a."falLicenseNumber", 'verification', a.verification, 'agency', ag.name, 'mobile', a.mobile,
+    'dhsud', a."dhsudAccreditationNumber", 'uaeBroker', a."uaeBrokerNumber", 'uaeRegulator', a."uaeRegulator", 'uaeOffice', a."uaeOfficeNumber", 'fal', a."falLicenseNumber", 'thCompany', a."thaiCompanyNumber", 'thAssoc', a."thaiAssociationNumber", 'verification', a.verification, 'agency', ag.name, 'mobile', a.mobile,
     'viber', a."viberNumber", 'whatsapp', a."whatsappNumber", 'languages', a.languages, 'reply', a."medianReplyMinutes") AS agent,
   COALESCE((SELECT json_agg(json_build_object('key', m."storageKey", 'caption', m.caption) ORDER BY m."sortOrder")
             FROM "PropertyMedia" m WHERE m."propertyId" = p.id AND m.kind = 'PHOTO'), '[]'::json) AS photos,

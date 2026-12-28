@@ -15,6 +15,7 @@ const LICENSE_LABEL = {
   REAL_ESTATE_SALESPERSON: "Accredited real estate salesperson",
   UAE_BROKER: "Registered real estate broker",
   SA_BROKER: "REGA-licensed real estate broker",
+  TH_AGENT: "Registered property agent",
 } as const;
 
 
@@ -52,7 +53,7 @@ export function ContactCard({ agent, listingId, listingTitle, country }: { agent
       setComputation(d);
       setStatus("idle");
       setMessage(
-        `Hi ${agent.name.split(" ")[0]}, please send me a sample computation for "${listingTitle}" with ${d.financingType === "PAGIBIG" ? "Pag-IBIG" : market.code === "AE" ? "a UAE bank mortgage" : market.code === "SA" ? "Saudi bank" : "bank"} financing: ${d.downpaymentPercent}% downpayment, ${d.termYears}-year term, rate fixed for ${d.fixingYears} ${d.fixingYears === 1 ? "year" : "years"}.`,
+        `Hi ${agent.name.split(" ")[0]}, please send me a sample computation for "${listingTitle}" with ${d.financingType === "PAGIBIG" ? "Pag-IBIG" : market.code === "AE" ? "a UAE bank mortgage" : market.code === "SA" ? "Saudi bank" : market.code === "TH" ? "Thai bank" : "bank"} financing: ${d.downpaymentPercent}% downpayment, ${d.termYears}-year term, rate fixed for ${d.fixingYears} ${d.fixingYears === 1 ? "year" : "years"}.`,
       );
     };
     window.addEventListener(COMPUTATION_EVENT, onRequest);
