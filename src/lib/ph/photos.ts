@@ -178,6 +178,30 @@ export const PHOTOS = {
     "photo-1687622675019-2f2c5aaebe38", "v6qTdfXEnO4", "Ben Koorengevel", "benkoorengevel",
     "A beach in Phuket with palm trees and a hammock",
   ),
+  pattayaSkyline: unsplash(
+    "photo-1584695930341-e3c68ddb1924", "dUyZYo9s4sg", "Kseniia Ilinykh", "sizzzikova",
+    "High-rise towers along the seafront in Pattaya",
+  ),
+  chiangMaiDoiSuthep: unsplash(
+    "photo-1702910682817-c0e11a4362b9", "cCgFOx6EHV0", "Marloes van der Veer", "mvdv99",
+    "The golden chedi of Wat Phra That Doi Suthep above Chiang Mai",
+  ),
+  huaHinBeach: unsplash(
+    "photo-1754758652915-1061b6cc22c9", "yxINt3KtV0s", "LM K.", "yellowspiglet",
+    "The beach and sea at Hua Hin",
+  ),
+  samuiCoast: unsplash(
+    "photo-1572529593091-6c05c37cacc7", "EerfoqyC7aM", "Yavor Punchev", "yavor",
+    "Palm trees and houses along the shore of Koh Samui",
+  ),
+  aoNangSunset: unsplash(
+    "photo-1722483537725-3807a1bb78c7", "N10DaC0T8Pg", "Mike Anderson", "anderson_mike",
+    "Ao Nang Beach in Krabi at sunset, a boat in the distance",
+  ),
+  surinBeach: unsplash(
+    "photo-1579683670728-96c9abc7a088", "odpWSKMwql4", "Bence Biczó", "biczobence",
+    "Surin Beach in Phuket from above, trees along the shore",
+  ),
 } satisfies Record<string, Photo>;
 
 export type PhotoKey = keyof typeof PHOTOS;

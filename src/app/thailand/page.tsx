@@ -22,7 +22,7 @@ export const metadata: Metadata = {
 const SLIDES: HeroSlide[] = [
   { photo: "bangkokRiverNight", scene: "skyline", place: "Chao Phraya River, Bangkok", note: "Condos on Sukhumvit, in Sathorn and by the river" },
   { photo: "phuketBeach", scene: "lagoon", place: "Phuket", note: "Pool villas and sea-view condos in Bang Tao, Kamala and Rawai" },
-  { scene: "mountains", place: "Chiang Mai", note: "Homes from Pattaya and Hua Hin to the mountains of the north" },
+  { photo: "chiangMaiDoiSuthep", scene: "mountains", place: "Wat Phra That Doi Suthep, Chiang Mai", note: "Homes from Pattaya and Hua Hin to the mountains of the north" },
 ];
 
 const POPULAR = ["Sukhumvit", "Thong Lo", "Sathorn", "Patong", "Bang Tao", "Jomtien"];
@@ -30,12 +30,12 @@ const POPULAR = ["Sukhumvit", "Thong Lo", "Sathorn", "Patong", "Bang Tao", "Jomt
 const CITIES: { name: string; photo?: PhotoKey; scene: SceneKey; line: string; span?: string }[] = [
   { name: "Bangkok", photo: "bangkokTowers", scene: "skyline", line: "Condos by the BTS and MRT, from Sukhumvit to the river", span: "md:col-span-2 md:row-span-2" },
   { name: "Phuket", photo: "phuketBeach", scene: "lagoon", line: "Pool villas and sea-view condos on the island", span: "md:col-span-2" },
-  { name: "Pattaya", scene: "lagoon", line: "Beachfront condos in Jomtien and Wong Amat" },
-  { name: "Chiang Mai", scene: "mountains", line: "Nimman lofts and homes in the hills" },
-  { name: "Hua Hin", scene: "lagoon", line: "Quiet seaside living near Bangkok" },
-  { name: "Koh Samui", scene: "lagoon", line: "Island villas in Chaweng and Bophut" },
-  { name: "Krabi", scene: "mountains", line: "Limestone coast around Ao Nang" },
-  { name: "Si Racha", scene: "skyline", line: "Homes near the Eastern Seaboard" },
+  { name: "Pattaya", photo: "pattayaSkyline", scene: "lagoon", line: "Beachfront condos in Jomtien and Wong Amat" },
+  { name: "Chiang Mai", photo: "chiangMaiDoiSuthep", scene: "mountains", line: "Nimman lofts and homes in the hills" },
+  { name: "Hua Hin", photo: "huaHinBeach", scene: "lagoon", line: "Quiet seaside living near Bangkok" },
+  { name: "Koh Samui", photo: "samuiCoast", scene: "lagoon", line: "Island villas in Chaweng and Bophut" },
+  { name: "Krabi", photo: "aoNangSunset", scene: "mountains", line: "Limestone coast around Ao Nang" },
+  { name: "Surin", photo: "surinBeach", scene: "lagoon", line: "Beach villas on Phuket's west coast" },
 ];
 
 const TRUST = [
