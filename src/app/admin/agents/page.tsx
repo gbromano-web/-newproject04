@@ -8,12 +8,15 @@ import { getSession } from "@/lib/server/agent-session";
 import { isAdminEmail, pendingApplicants, type Applicant } from "@/lib/server/admin";
 import { emailEnabled } from "@/lib/server/email";
 import { Decision } from "./decision-forms";
+import { thaiLicence } from "@/lib/thailand/licence";
 
 export const metadata: Metadata = { title: "Agent applications", robots: { index: false, follow: false } };
 
 const when = (d: Date) => new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dubai" }).format(d);
 
 function licence(a: Applicant["application"]): { label: string; check: string } {
+  if (a.licenseType === "TH_AGENT")
+    return { label: thaiLicence(a.thaiCompanyNumber, a.thaiAssociationNumber), check: "Thailand has no agent licence: check the company on the DBD DataWarehouse (datawarehouse.dbd.go.th) or the membership with the association, and that the name matches." };
   if (a.licenseType === "SA_BROKER")
     return { label: `REGA FAL licence ${a.falLicenseNumber}`, check: "Check the FAL licence on REGA's licence lookup (rega.gov.sa), and that the name matches." };
   if (a.licenseType === "UAE_BROKER")
@@ -47,7 +50,7 @@ async function Applications() {
                   <span className="text-xs text-ink-soft">Applied {when(new Date(p.appliedAt))}</span>
                 </div>
                 <dl className="mt-3 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
-                  <div><dt className="inline text-ink-soft">Country: </dt><dd className="inline">{p.application.country === "AE" ? "UAE" : p.application.country === "SA" ? "Saudi Arabia" : "Philippines"}</dd></div>
+                  <div><dt className="inline text-ink-soft">Country: </dt><dd className="inline">{p.application.country === "AE" ? "UAE" : p.application.country === "SA" ? "Saudi Arabia" : p.application.country === "TH" ? "Thailand" : "Philippines"}</dd></div>
                   <div><dt className="inline text-ink-soft">Licence: </dt><dd className="inline">{l.label}</dd></div>
                   <div><dt className="inline text-ink-soft">Email: </dt><dd className="inline break-all">{p.email}</dd></div>
                   <div><dt className="inline text-ink-soft">Mobile: </dt><dd className="inline">{p.application.mobile}</dd></div>

@@ -4,7 +4,7 @@ import { BadgeCheck, Globe2, MessageCircle } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "About",
-  description: "Go Search Property is a property portal for the Philippines and the UAE where every listing comes from a licensed broker.",
+  description: "Go Search Property is a property portal for the Philippines, the UAE and Thailand where every listing comes from a checked agent or broker.",
   alternates: { canonical: "/about" },
 };
 
@@ -12,7 +12,7 @@ const POINTS = [
   {
     icon: BadgeCheck,
     title: "Licensed agents only",
-    body: "Every agent shows a number you can check: a PRC licence or DHSUD accreditation in the Philippines, a broker registration with the emirate's regulator in the UAE.",
+    body: "Every agent shows a number you can check: a PRC licence or DHSUD accreditation in the Philippines, a broker registration with the emirate's regulator in the UAE, and a company registration or association membership in Thailand, where agents are not licensed.",
   },
   {
     icon: Globe2,
@@ -31,7 +31,7 @@ export default function AboutPage() {
     <div className="mx-auto max-w-4xl px-4 py-14 sm:px-6">
       <h1 className="text-3xl font-bold leading-tight text-sea-950 sm:text-[44px]">About Go Search Property</h1>
       <p className="mt-4 max-w-2xl text-[17px] leading-relaxed text-ink-soft">
-        Go Search Property helps people find homes, land and commercial space across the Philippines and all seven emirates of the UAE, and reach the licensed professionals who list them.
+        Go Search Property helps people find homes, land and commercial space across the Philippines, all seven emirates of the UAE and Thailand, and reach the checked professionals who list them.
       </p>
       <div className="mt-12 grid gap-6 sm:grid-cols-3">
         {POINTS.map(({ icon: Icon, title, body }) => (

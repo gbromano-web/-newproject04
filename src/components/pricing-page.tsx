@@ -9,7 +9,7 @@ import { onePriceList } from "@/lib/server/crm/connection";
 import { SharedPricing } from "@/components/shared-pricing";
 import { LAUNCH_OFFER, PLANS, PLAN_CURRENCY, VAT, planPrice, type Plan } from "@/lib/plans";
 
-/** Agent plans for one country: /pricing (Philippines), /uae/pricing and /saudi/pricing. Prices come from src/lib/plans.ts. */
+/** Agent plans for one country: /pricing (Philippines), /uae/pricing, /saudi/pricing and /thailand/pricing. Prices come from src/lib/plans.ts. */
 export function PricingPage({ country }: { country: CountryCode }) {
   if (onePriceList()) return <SharedPricing country={country} />;
   const plans = PLANS[country];
@@ -45,8 +45,10 @@ export function PricingPage({ country }: { country: CountryCode }) {
       `Plans are priced and charged in US dollars, before VAT. Where it applies, ${copy.vat} is added to the invoice. If your card is in ${copy.money}, your bank converts the amount and may add its own fee.`,
     ],
     [
-      brokers ? "Do I need an advertising permit?" : "Do salespersons need their own plan?",
-      country === "SA"
+      brokers ? "Do I need an advertising permit?" : country === "TH" ? "Do I need a licence to list?" : "Do salespersons need their own plan?",
+      country === "TH"
+        ? "Thailand has no licence for property agents. Sign up with your company registration number (DBD) or your real estate association membership; we check it before your listings go live. On the Brokerage plan an agency can add up to 5 agents."
+        : country === "SA"
         ? "Yes: in Saudi Arabia every listing needs its own REGA advertising licence number before it can be published, and the number is shown on the listing. The listing form asks for it."
         : ae
         ? "In Dubai, Abu Dhabi and Ras Al Khaimah, yes: each listing needs the emirate's advertising permit (Trakheesi, Madhmoun or RAK RERA) before it can be published. The listing form asks for it."

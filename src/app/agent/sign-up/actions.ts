@@ -6,6 +6,7 @@ import { headers } from "next/headers";
 import { after } from "next/server";
 import { SAMPLE_DATA } from "@/lib/ph/preview";
 import { isLive } from "@/lib/markets";
+import { thaiLicence } from "@/lib/thailand/licence";
 import { regulatorFor } from "@/lib/uae/regulators";
 import { supabaseServer } from "@/lib/server/agent-session";
 import { db } from "@/lib/server/db";
@@ -16,7 +17,7 @@ import { applicationAlert } from "@/lib/server/notices";
 import type { AgentApplication } from "@/lib/server/agent-session";
 
 /** Values echoed back on an error so the form stays filled (never the password). */
-export type SignUpValues = Partial<Record<"fullName" | "email" | "country" | "licenseType" | "prc" | "dhsud" | "supervisor" | "emirate" | "brn" | "orn" | "fal" | "brokerage", string>>;
+export type SignUpValues = Partial<Record<"fullName" | "email" | "country" | "licenseType" | "prc" | "dhsud" | "supervisor" | "emirate" | "brn" | "orn" | "fal" | "dbd" | "assoc" | "brokerage", string>>;
 export type SignUpState = { error?: string; field?: string; ok?: string; values?: SignUpValues };
 
 const EMAIL = /^[^\s@<>()]+@[^\s@<>()]+\.[^\s@<>()]{2,}$/;
@@ -25,8 +26,10 @@ const PRC = /^\d{5,7}$/; // PRC real estate broker licence numbers
 const DHSUD = /^[A-Za-z0-9][A-Za-z0-9 -]{3,29}$/;
 const UAE_NUMBER = /^\d{3,10}$/;
 const FAL = /^\d{7,12}$/; // REGA FAL brokerage licence numbers
+const DBD = /^\d{13}$/; // Thai juristic person (company) registration number
+const ASSOC = /^[A-Za-z0-9][A-Za-z0-9 .\/-]{2,39}$/; // e.g. "TREBA 1234"
 const NAME = /^[\p{L}\p{M}][\p{L}\p{M} .'-]{1,99}$/u;
-const TERMS_VERSION = "2026-11-05";
+const TERMS_VERSION = "2026-12-28"; // Thailand added
 const HOUR = 60 * 60_000;
 const MAX_FORM_AGE_MS = 2 * HOUR;
 const minSeconds = () => Number(process.env.SIGNUP_MIN_SECONDS ?? 3);
@@ -57,6 +60,8 @@ export async function signUp(_: SignUpState, form: FormData): Promise<SignUpStat
     brn: text(form, "brn", 20),
     orn: text(form, "orn", 20),
     fal: text(form, "fal", 20).replace(/\s+/g, ""),
+    dbd: text(form, "dbd", 20).replace(/[\s-]+/g, ""),
+    assoc: text(form, "assoc", 40),
     brokerage: text(form, "brokerage", 120),
   };
   const fail = (error: string, field?: string): SignUpState => ({ error, field, values });
@@ -78,7 +83,7 @@ export async function signUp(_: SignUpState, form: FormData): Promise<SignUpStat
   if (!EMAIL.test(email)) return fail("Enter a valid email address.", "email");
   const mobile = String(form.get("mobile") ?? "").trim();
   if (!E164.test(mobile)) return fail("Enter your mobile number with its country code.", "mobile");
-  if (!isLive(values.country)) return fail("Choose where you are licensed.", "country");
+  if (!isLive(values.country)) return fail("Choose the country where you work.", "country");
 
   let licence: Partial<AgentApplication>;
   if (values.country === "PH") {
@@ -92,6 +97,12 @@ export async function signUp(_: SignUpState, form: FormData): Promise<SignUpStat
     } else {
       return fail("Choose broker or salesperson.", "licenseType");
     }
+  } else if (values.country === "TH") {
+    // Thailand has no agent licence: an agent shows a registered company or association membership
+    if (!values.dbd && !values.assoc) return fail("Enter your company registration number or your real estate association membership.", "dbd");
+    if (values.dbd && !DBD.test(values.dbd)) return fail("The company registration number has 13 digits.", "dbd");
+    if (values.assoc && !ASSOC.test(values.assoc)) return fail("Enter the association and your member number, e.g. TREBA 1234.", "assoc");
+    licence = { licenseType: "TH_AGENT", thaiCompanyNumber: values.dbd || undefined, thaiAssociationNumber: values.assoc || undefined };
   } else if (values.country === "SA") {
     if (!FAL.test(values.fal!)) return fail("Enter your REGA FAL licence number (digits only).", "fal");
     licence = { licenseType: "SA_BROKER", falLicenseNumber: values.fal };
@@ -160,7 +171,9 @@ export async function signUp(_: SignUpState, form: FormData): Promise<SignUpStat
       .catch((e) => log("warn", "signup.audit_failed", { error: e instanceof Error ? e.message : String(e) }));
     const a = application;
     const licence =
-      a.licenseType === "SA_BROKER"
+      a.licenseType === "TH_AGENT"
+        ? thaiLicence(a.thaiCompanyNumber, a.thaiAssociationNumber)
+        : a.licenseType === "SA_BROKER"
         ? `REGA FAL ${a.falLicenseNumber}`
         : a.licenseType === "UAE_BROKER"
         ? `${a.uaeRegulator} ${a.uaeBrokerNumber} (${a.emirate})`

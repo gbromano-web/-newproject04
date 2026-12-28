@@ -603,6 +603,22 @@ The third market: riyals (SAR), square metres, rent yearly, menus "KSA". Everyth
 
 **Not yet:** the mobile app shows Philippine and UAE listings only; Arabic pages.
 
+### 3.27 Thailand (`/thailand`), added 28 Dec 2026
+
+The fourth market, **live at once**: Thailand has no licence for property websites and none for agents. Baht (THB, symbol ฿), square metres, rent monthly, menus "TH". Code: market `TH` in `src/lib/markets.ts`, `src/lib/thailand/` (places, finance rules, how an agent's credentials are shown), `src/components/thailand/` (calculator). Visitors in Thailand who open `/` go to `/thailand`.
+
+**Agents** (`TH_AGENT`): sign up with a company registration number (DBD, 13 digits) and/or a real estate association membership (e.g. "TREBA 1234"); at least one is required (`agent_license_fields`). Neither is unique, since an agency's agents share a company. The admin checks the company on the DBD DataWarehouse or with the association. A Thai agent can list only in Thailand, and only a Thai agent can (trigger `property_market_rules`).
+
+**Ownership:** "Foreign freehold" (`foreignOwnershipEligible`) is for condos only, as in the Philippines: foreigners may own a condo unit within the building's 49% foreign quota, never land (houses are leased, up to 30 years). The agent declares it; the site does not check quotas. No advertising permit applies.
+
+**Money:** plans Pro $29/$290, Brokerage $89/$890 (shared list Pro $29, Business $49), VAT 7%. `PaymentControl` row `TH` starts **off**: turn it on once the business is registered for Thai VAT on e-services and Stripe Tax covers it. THB was added to "Also show prices in" at 1.8893 pesos (24 Dec 2026).
+
+**Calculator** (`src/lib/thailand/financing.ts`): Thai buyers up to 100% (Bank of Thailand relaxation for contracts 1 Jul 2026 to 30 Jun 2027); foreigners with a work permit 60% (banks: about 50-70%), up to 20 years; buyers abroad cash. Rates: Thai about 4.5% over the loan (SCB 4.17-4.87%), foreigners about 6.5%. Fees: transfer 2% of appraised value split 50/50 (buyer's half shown), mortgage registration 1%; **0.01% for Thai buyers up to THB 7M until 30 June 2027**. The calculator does not check the date: after 30 June 2027 update `REDUCED_FEE` (and the 100% LTV) and redeploy.
+
+**Live database:** `23_thailand_market` (repo `12_thailand_market`), `24_thailand_rules` (licence rule and trigger from `postgis.sql`) and the 47 Thai places, applied 28 Dec 2026 before the deploy. Terms and Privacy have Thai sections (terms version `2026-12-28`).
+
+**Not yet:** the mobile app (Philippines and UAE only); Thai-language pages; LINE as a contact option.
+
 ## 4. Configuration
 
 | Variable | Where | Purpose |

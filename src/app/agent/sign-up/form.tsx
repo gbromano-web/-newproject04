@@ -38,8 +38,8 @@ export function SignUpForm({ token }: { token: string }) {
       <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px] size-px opacity-0" />
 
       <fieldset>
-        <legend className={label}>Where are you licensed?</legend>
-        <div className={`mt-1.5 grid gap-2 ${LIVE_COUNTRIES.length > 2 ? "grid-cols-3" : "grid-cols-2"}`}>
+        <legend className={label}>Where do you work?</legend>
+        <div className={`mt-1.5 grid gap-2 ${LIVE_COUNTRIES.length > 3 ? "grid-cols-2 sm:grid-cols-4" : LIVE_COUNTRIES.length > 2 ? "grid-cols-3" : "grid-cols-2"}`}>
           {LIVE_COUNTRIES.map((code) => [code, code === "AE" ? "UAE" : MARKETS[code].name] as const).map(([code, name]) => (
             <label key={code} className={`flex cursor-pointer items-center justify-center rounded-xl border px-3 py-2.5 text-sm font-semibold ${country === code ? "border-sea-900 bg-sea-50 text-sea-950" : "border-line text-ink-soft"}`}>
               <input type="radio" name="country" value={code} checked={country === code} onChange={() => setCountry(code)} className="sr-only" />
@@ -52,7 +52,7 @@ export function SignUpForm({ token }: { token: string }) {
       <label className={label}>
         Full name
         <input className={input} name="fullName" autoComplete="name" required maxLength={100} defaultValue={v.fullName} />
-        <span className={hint}>As it appears on your licence.</span>
+        <span className={hint}>As it appears on your licence or ID.</span>
       </label>
       <label className={label}>
         Email
@@ -89,6 +89,19 @@ export function SignUpForm({ token }: { token: string }) {
               </label>
             </>
           )}
+        </>
+      ) : country === "TH" ? (
+        <>
+          <label className={label}>
+            Company registration number <span className="font-normal text-ink-soft">(if your agency is a company)</span>
+            <input className={input} name="dbd" inputMode="numeric" maxLength={17} placeholder="13 digits" defaultValue={v.dbd} />
+            <span className={hint}>The juristic person number from the Department of Business Development (DBD).</span>
+          </label>
+          <label className={label}>
+            Real estate association membership <span className="font-normal text-ink-soft">(if you have one)</span>
+            <input className={input} name="assoc" maxLength={40} placeholder="e.g. TREBA 1234" defaultValue={v.assoc} />
+            <span className={hint}>Thailand has no licence for property agents, so we check one of these two before your listings go live. Give at least one.</span>
+          </label>
         </>
       ) : country === "SA" ? (
         <label className={label}>

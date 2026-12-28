@@ -1,16 +1,16 @@
 // The markets the site serves. Everything that differs between the
-// Philippines, the UAE and Saudi Arabia (currency, labels, licences, paths) is
+// Philippines, the UAE, Saudi Arabia and Thailand (currency, labels, licences, paths) is
 // read from here, so pages and components stay shared.
 
 import type { ListingType, PropertyType } from "./ph/listings";
 
-export type CountryCode = "PH" | "AE" | "SA";
+export type CountryCode = "PH" | "AE" | "SA" | "TH";
 
 export interface Market {
   code: CountryCode;
   name: string; // "Philippines", "UAE", "Saudi Arabia"
   inName: string; // "in the Philippines", "in the UAE"
-  currency: "PHP" | "AED" | "SAR";
+  currency: "PHP" | "AED" | "SAR" | "THB";
   locale: string;
   home: string;
   search: string;
@@ -163,7 +163,46 @@ const SA: Market = {
   adNumberLabel: "REGA advertising licence",
 };
 
-export const MARKETS: Record<CountryCode, Market> = { PH, AE, SA };
+const TH: Market = {
+  code: "TH",
+  name: "Thailand",
+  inName: "in Thailand",
+  currency: "THB",
+  locale: "en-TH",
+  home: "/thailand",
+  search: "/thailand/search",
+  calculator: "/thailand/calculator",
+  listingTypes: ["SALE", "RENT", "PRE_SELLING"],
+  listingTypeLabel: { SALE: "For sale", RENT: "For rent", PRE_SELLING: "Off-plan", FORECLOSED: "Bank sale" },
+  tabLabel: { SALE: "Buy", RENT: "Rent", PRE_SELLING: "Off-plan", FORECLOSED: "Bank sale" },
+  propertyTypes: ["CONDOMINIUM", "TOWNHOUSE", "HOUSE_AND_LOT", "LOT_ONLY", "COMMERCIAL", "AGRICULTURAL", "WAREHOUSE"],
+  propertyTypeLabel: {
+    CONDOMINIUM: "Condo", TOWNHOUSE: "Townhouse", HOUSE_AND_LOT: "House or villa", LOT_ONLY: "Land",
+    COMMERCIAL: "Commercial", AGRICULTURAL: "Farm land", WAREHOUSE: "Warehouse",
+  },
+  propertyTypeNoun: {
+    CONDOMINIUM: "Condos", TOWNHOUSE: "Townhouses", HOUSE_AND_LOT: "Houses and villas", LOT_ONLY: "Land",
+    COMMERCIAL: "Commercial properties", AGRICULTURAL: "Farm land", WAREHOUSE: "Warehouses",
+  },
+  areaUnit: "sqm",
+  defaultRentPeriod: "MONTHLY",
+  ownershipBadge: "Foreign freehold",
+  ownershipFilter: {
+    title: "Only condos foreigners can own",
+    body: "Freehold condos with foreign quota available (up to 49% of each building), as declared by the agent. Foreigners can lease houses and land, not own them.",
+  },
+  saleSteps: [2_000_000, 3_000_000, 5_000_000, 7_000_000, 10_000_000, 15_000_000, 20_000_000, 30_000_000, 50_000_000],
+  rentSteps: [10_000, 15_000, 20_000, 30_000, 50_000, 80_000, 150_000],
+  locationPlaceholder: "Province, city or area",
+  hasViber: false,
+  privacyLaw: "Thailand's Personal Data Protection Act B.E. 2562 (2019)",
+  short: "TH",
+  pricing: "/thailand/pricing",
+  timeZone: "Asia/Bangkok",
+  plotWord: "land",
+};
+
+export const MARKETS: Record<CountryCode, Market> = { PH, AE, SA, TH };
 
 /**
  * Saudi Arabia goes live only once the portal holds REGA's FAL licence for
@@ -172,7 +211,8 @@ export const MARKETS: Record<CountryCode, Market> = { PH, AE, SA };
  * menus stay hidden. Read at build time.
  */
 export const SA_FAL_LICENCE = (process.env.NEXT_PUBLIC_SA_FAL_LICENCE ?? "").trim() || null;
-export const LIVE_COUNTRIES: CountryCode[] = SA_FAL_LICENCE ? ["PH", "AE", "SA"] : ["PH", "AE"];
+// Thailand needs no portal licence (and has no agent licensing), so it is always live.
+export const LIVE_COUNTRIES: CountryCode[] = SA_FAL_LICENCE ? ["PH", "AE", "TH", "SA"] : ["PH", "AE", "TH"];
 export const isLive = (code: string | null | undefined): code is CountryCode => !!code && (LIVE_COUNTRIES as string[]).includes(code);
 
 export const marketOf = (code: CountryCode | undefined | null): Market => MARKETS[code ?? "PH"] ?? PH;
@@ -181,6 +221,7 @@ export const marketOf = (code: CountryCode | undefined | null): Market => MARKET
 export function marketFromPath(path: string): CountryCode | null {
   if (path === "/uae" || path.startsWith("/uae/")) return "AE";
   if (path === "/saudi" || path.startsWith("/saudi/")) return "SA";
+  if (path === "/thailand" || path.startsWith("/thailand/")) return "TH";
   if (path === "/" || path.startsWith("/search") || path.startsWith("/calculator")) return "PH";
   return null;
 }

@@ -83,6 +83,13 @@ const NAV: Record<CountryCode, { href: string; label: string; wide?: boolean }[]
     { href: "/uae/calculator", label: "Mortgage" },
     { href: "/uae#buying-in-the-uae", label: "Buying in the UAE", wide: true },
   ],
+  TH: [
+    { href: "/thailand/search?type=SALE", label: "Buy" },
+    { href: "/thailand/search?type=RENT", label: "Rent" },
+    { href: "/thailand/search?type=PRE_SELLING", label: "Off-plan" },
+    { href: "/thailand/calculator", label: "Home loans" },
+    { href: "/thailand#buying-in-thailand", label: "Buying in Thailand", wide: true },
+  ],
   SA: [
     { href: "/saudi/search?type=SALE", label: "Buy" },
     { href: "/saudi/search?type=RENT", label: "Rent" },
@@ -109,6 +116,7 @@ export function MarketNav() {
 const ALL_COUNTRIES: { code: CountryCode; short: string; full: string; dial: string }[] = [
   { code: "PH", short: "PH", full: "Philippines", dial: "+63" },
   { code: "AE", short: "UAE", full: "United Arab Emirates", dial: "+971" },
+  { code: "TH", short: "TH", full: "Thailand", dial: "+66" },
   { code: "SA", short: "KSA", full: "Saudi Arabia", dial: "+966" },
 ];
 /** Every market is in the menu; one that isn't switched on yet (Saudi Arabia, until the

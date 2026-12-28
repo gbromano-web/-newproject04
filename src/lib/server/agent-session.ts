@@ -38,11 +38,11 @@ export type SessionAgent = {
 
 /** What an agent submitted at sign-up, kept on their Supabase account until an admin approves it. */
 export type AgentApplication = {
-  country: "PH" | "AE" | "SA";
+  country: "PH" | "AE" | "SA" | "TH";
   fullName: string;
   mobile: string;
   brokerage?: string;
-  licenseType: "REAL_ESTATE_BROKER" | "REAL_ESTATE_SALESPERSON" | "UAE_BROKER" | "SA_BROKER";
+  licenseType: "REAL_ESTATE_BROKER" | "REAL_ESTATE_SALESPERSON" | "UAE_BROKER" | "SA_BROKER" | "TH_AGENT";
   prcLicenseNumber?: string;
   dhsudAccreditationNumber?: string;
   supervisingBrokerPrc?: string;
@@ -51,6 +51,8 @@ export type AgentApplication = {
   uaeBrokerNumber?: string;
   uaeOfficeNumber?: string;
   falLicenseNumber?: string;
+  thaiCompanyNumber?: string;
+  thaiAssociationNumber?: string;
   consentedAt: string;
   termsVersion: string;
 };
@@ -59,7 +61,7 @@ export type Session = { userId: string; email: string; agent: SessionAgent | nul
 
 function applicationOf(meta: unknown): AgentApplication | null {
   const a = (meta as { application?: unknown } | null)?.application as Partial<AgentApplication> | undefined;
-  return a && typeof a === "object" && (a.country === "PH" || a.country === "AE" || a.country === "SA") && typeof a.fullName === "string" ? (a as AgentApplication) : null;
+  return a && typeof a === "object" && (a.country === "PH" || a.country === "AE" || a.country === "SA" || a.country === "TH") && typeof a.fullName === "string" ? (a as AgentApplication) : null;
 }
 
 /**
@@ -86,6 +88,7 @@ export async function sessionFor(user: { id: string; email?: string; user_metada
               CASE WHEN a."licenseType" = 'UAE_BROKER'
                    THEN NULLIF(btrim(concat_ws(' ', a."uaeRegulator", a."uaeBrokerNumber")), '')
                    WHEN a."licenseType" = 'SA_BROKER' THEN 'REGA FAL ' || a."falLicenseNumber"
+                   WHEN a."licenseType" = 'TH_AGENT' THEN COALESCE(NULLIF(concat_ws(', ', 'DBD ' || a."thaiCompanyNumber", a."thaiAssociationNumber"), ''), 'Registered agent')
                    ELSE COALESCE(a."prcLicenseNumber", a."dhsudAccreditationNumber") END AS "licenseNumber", ag.name AS agency
          FROM "Agent" a
          LEFT JOIN "Agency" ag ON ag.id = a."agencyId"

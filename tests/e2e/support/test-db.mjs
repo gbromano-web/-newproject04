@@ -47,7 +47,8 @@ INSERT INTO "User"(id, email, role, "updatedAt") VALUES
   ('u_short', 'shortlived@test.local', 'AGENT', now()),
   ('u_unlinked', 'unlinked@test.local', 'BUYER', now()),
   ('u_uae', 'uae@test.local', 'AGENT', now()),
-  ('u_saudi', 'saudi@test.local', 'AGENT', now());
+  ('u_saudi', 'saudi@test.local', 'AGENT', now()),
+  ('u_thai', 'thai@test.local', 'AGENT', now());
 INSERT INTO "Agency"(id, name, slug, "updatedAt") VALUES ('ag_test', 'Test Realty', 'test-realty', now());
 INSERT INTO "Agent"(id, "userId", "agencyId", "licenseType", "prcLicenseNumber", "uaeRegulator", "uaeBrokerNumber", "uaeOfficeNumber", "displayName", mobile, verification, "updatedAt") VALUES
   ('a_agent', 'u_agent', 'ag_test', 'REAL_ESTATE_BROKER', '0099999', NULL, NULL, NULL, 'Maria Santos', '+639990000001', 'VERIFIED', now()),
@@ -56,6 +57,8 @@ INSERT INTO "Agent"(id, "userId", "agencyId", "licenseType", "prcLicenseNumber",
   ('a_uae', 'u_uae', NULL, 'UAE_BROKER', NULL, 'RERA BRN', '54321', '9876', 'Omar Saeed', '+971500000009', 'VERIFIED', now());
 INSERT INTO "Agent"(id, "userId", "licenseType", "falLicenseNumber", "displayName", mobile, "whatsappNumber", verification, "updatedAt") VALUES
   ('a_saudi', 'u_saudi', 'SA_BROKER', '1100012345', 'Faisal Alharbi', '+966500000001', '966500000001', 'VERIFIED', now());
+INSERT INTO "Agent"(id, "userId", "licenseType", "thaiCompanyNumber", "thaiAssociationNumber", "displayName", mobile, "whatsappNumber", verification, "updatedAt") VALUES
+  ('a_thai', 'u_thai', 'TH_AGENT', '0105561234567', 'TREBA 1234', 'Somchai Rattanakorn', '+66812345678', '66812345678', 'VERIFIED', now());
 INSERT INTO "Lead"(id, "agentId", channel, name, email, message, "updatedAt") VALUES
   ('l_agent', 'a_agent', 'INQUIRY', 'Ana Reyes', 'ana@example.com', 'Is parking included?', now()),
   ('l_new', 'a_new', 'INQUIRY', 'Omar Haddad', 'omar@example.com', 'Is the unit vacant?', now());
@@ -83,6 +86,11 @@ INSERT INTO "Property"(id, reference, slug, title, description, "listingType", "
 SELECT 'p_sa', 'GSP-SA1', 'test-riyadh-malqa-villa', 'Test 5BR villa in Al Malqa', 'Corner villa with a garden and a private pool.', 'SALE', 'HOUSE_AND_LOT', 'ACTIVE', 3200000, 420, 375, 5, 6,
   id, 24.808, 46.61, 'a_saudi', now() - interval '3 day', true, '7200012345', now()
 FROM "Location" WHERE slug = 'saudi/riyadh/al-malqa';
+INSERT INTO "Property"(id, reference, slug, title, description, "listingType", "propertyType", status, price, "floorAreaSqm", bedrooms, bathrooms,
+  "locationId", lat, lng, "agentId", "publishedAt", "foreignOwnershipEligible", "updatedAt")
+SELECT 'p_th', 'GSP-TH1', 'test-thonglor-1br-condo', 'Test 1BR condo near BTS Thong Lo', 'High floor, city view, pool and gym, five minutes to the BTS.', 'SALE', 'CONDOMINIUM', 'ACTIVE', 6500000, 45, 1, 1,
+  id, 13.7246, 100.5786, 'a_thai', now() - interval '4 day', true, now()
+FROM "Location" WHERE slug = 'thailand/bangkok/thong-lo';
 `);
 
 const server = new PGLiteSocketServer({ db, port: PORT, host: "127.0.0.1", maxConnections: 20 });

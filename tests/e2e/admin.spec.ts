@@ -10,11 +10,12 @@ const BROKER = "11111111-1111-4111-8111-111111111111";
 const SALES = "22222222-2222-4222-8222-222222222222";
 const UNCONFIRMED = "33333333-3333-4333-8333-333333333333";
 const SAUDI = "44444444-4444-4444-8444-444444444444";
+const THAI = "55555555-5555-4555-8555-555555555555";
 
 const app = (a: Record<string, string>) => JSON.stringify({ application: { consentedAt: "2026-11-05T00:00:00Z", termsVersion: "2026-11-05", ...a } });
 
 const cleanUp = async () => {
-  const ids = [BROKER, SALES, UNCONFIRMED, SAUDI];
+  const ids = [BROKER, SALES, UNCONFIRMED, SAUDI, THAI];
   await sql(`DELETE FROM "Agent" WHERE "userId" = ANY($1)`, [ids]);
   await sql(`DELETE FROM "User" WHERE id = ANY($1)`, [ids]);
   await sql(`DELETE FROM "ApplicationDecision" WHERE "userId" = ANY($1)`, [ids]);
@@ -43,6 +44,23 @@ const card = (page: import("@playwright/test").Page, name: string) =>
   page.getByRole("list", { name: "Applications" }).getByRole("listitem").filter({ has: page.getByRole("heading", { name }) });
 
 test.describe("Admin: agent applications", () => {
+  test("an admin approves a Thai agent: association membership, English and Thai", async ({ page }) => {
+    await sql(
+      `INSERT INTO auth.users (id, email, email_confirmed_at, created_at, raw_user_meta_data) VALUES ($1, 'nok.phuket@test.local', now(), now() - interval '3 hours', $2)`,
+      [THAI, app({ country: "TH", fullName: "Nok Srisuk", mobile: "+66819998888", licenseType: "TH_AGENT", thaiAssociationNumber: "TREBA 5678" })],
+    );
+    await signIn(page, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+    await page.goto("/admin/agents");
+    const nok = card(page, "Nok Srisuk");
+    await expect(nok).toContainText("TREBA 5678");
+    await expect(nok).toContainText("Thailand");
+    await nok.getByRole("button", { name: "Approve Nok Srisuk" }).click();
+    await expect(page.getByText("Nok Srisuk is approved. They can sign in and list now.")).toBeVisible();
+    const [agent] = await sql<Record<string, unknown>>(
+      `SELECT "licenseType"::text AS type, "thaiAssociationNumber" AS assoc, "thaiCompanyNumber" AS dbd, languages, "viberNumber" AS viber FROM "Agent" WHERE "userId" = $1`, [THAI]);
+    expect(agent).toEqual({ type: "TH_AGENT", assoc: "TREBA 5678", dbd: null, languages: ["English", "Thai"], viber: null });
+  });
+
   test("an admin approves a Saudi broker: FAL licence checked with REGA, Arabic and English, WhatsApp only", async ({ page }) => {
     await sql(
       `INSERT INTO auth.users (id, email, email_confirmed_at, created_at, raw_user_meta_data) VALUES ($1, 'saad.riyadh@test.local', now(), now() - interval '4 hours', $2)`,

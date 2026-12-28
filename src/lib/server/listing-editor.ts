@@ -27,9 +27,9 @@ export type AgentStatus = (typeof AGENT_STATUSES)[number];
 
 export const MAX_PHOTOS = 30;
 const SQFT_PER_SQM = 10.7639;
-const MONEY_WORD: Record<CountryCode, string> = { PH: "pesos", AE: "dirhams", SA: "riyals" };
+const MONEY_WORD: Record<CountryCode, string> = { PH: "pesos", AE: "dirhams", SA: "riyals", TH: "baht" };
 
-export const countryOfLicence = (licenseType: string): CountryCode => (licenseType === "UAE_BROKER" ? "AE" : licenseType === "SA_BROKER" ? "SA" : "PH");
+export const countryOfLicence = (licenseType: string): CountryCode => (licenseType === "UAE_BROKER" ? "AE" : licenseType === "SA_BROKER" ? "SA" : licenseType === "TH_AGENT" ? "TH" : "PH");
 
 export type ListingValues = {
   title: string;
@@ -220,9 +220,9 @@ export function validate(v: ListingValues, country: CountryCode): { ok: CleanLis
       lotAreaSqm,
       furnishing: lotOnly ? null : furnishing,
       titleType,
-      // Philippine foreign ownership applies to condos only; in the UAE and Saudi Arabia the agent
+      // Philippine and Thai foreign ownership applies to condos only (40% / 49% quotas); in the UAE and Saudi Arabia the agent
       // declares the zone (freehold area, or zone approved for non-Saudi ownership). Never for rentals.
-      foreignOwnershipEligible: v.foreignOwnershipEligible && (country !== "PH" || propertyType === "CONDOMINIUM") && listingType !== "RENT",
+      foreignOwnershipEligible: v.foreignOwnershipEligible && (country === "AE" || country === "SA" || propertyType === "CONDOMINIUM") && listingType !== "RENT",
       turnoverQuarter,
       turnoverYear,
       foreclosingInstitution,
