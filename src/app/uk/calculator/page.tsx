@@ -1,3 +1,5 @@
+import { redirect } from "next/navigation";
+import { UK_LIVE } from "@/lib/markets";
 import type { Metadata } from "next";
 import { UkMortgageCalculator } from "@/components/uk/mortgage-calculator";
 
@@ -8,6 +10,7 @@ export const metadata: Metadata = {
 };
 
 export default function UkCalculatorPage() {
+  if (!UK_LIVE) redirect("/uk"); // in progress: only the notice at /uk
   return (
     <div className="mx-auto max-w-4xl px-4 py-14 sm:px-6">
       <h1 className="text-3xl font-bold leading-tight text-sea-950 sm:text-[44px]">What will your home cost?</h1>

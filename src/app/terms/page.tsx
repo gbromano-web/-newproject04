@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ContactEmail, LegalPage, operatorLine } from "@/components/legal-page";
-import { SA_FAL_LICENCE } from "@/lib/markets";
+import { SA_FAL_LICENCE, UK_LIVE } from "@/lib/markets";
 
 export const metadata: Metadata = {
   title: "Terms of use",
@@ -22,7 +22,7 @@ const sections: [string, React.ReactNode][] = [
     "What the site is",
     <>
       <p>
-        Go Search Property is a listing portal. It shows properties for sale and for rent in the Philippines, the United Arab Emirates, Thailand, the United Kingdom{SA_FAL_LICENCE && " and Saudi Arabia"} that real estate brokers, salespersons and agents publish, and passes your inquiries to them.
+        Go Search Property is a listing portal. It shows properties for sale and for rent in the Philippines, the United Arab Emirates, Thailand{UK_LIVE && ", the United Kingdom"}{SA_FAL_LICENCE && " and Saudi Arabia"} that real estate brokers, salespersons and agents publish, and passes your inquiries to them.
       </p>
       <p>
         We are not a party to any sale, lease or reservation. We do not act as your broker or agent, hold deposits or reservation fees, or give legal, tax or financial advice. Deal directly with the listing agent, and never pay anyone through a link or account you cannot verify.

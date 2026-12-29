@@ -10,8 +10,11 @@ import type { SceneKey } from "@/components/ph/scenes";
 import type { PhotoKey } from "@/lib/ph/photos";
 import { ScenicHero, type HeroSlide } from "@/components/ph/scenic-hero";
 import { locationsFor } from "@/lib/ph/locations";
+import { UK_LIVE } from "@/lib/markets";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = !UK_LIVE
+  ? { title: "United Kingdom: coming soon", robots: { index: false, follow: true }, alternates: { canonical: "/uk" } }
+  : {
   title: "Flats and houses for sale and to rent in the UK",
   description:
     "Search flats and houses for sale and to rent in London, Manchester, Edinburgh and across the UK, with council tax, tenure and EPC on every listing and prices in pounds and your currency.",
@@ -84,6 +87,7 @@ const textLink = "group inline-flex items-center gap-1.5 text-sm font-semibold t
 const source = "underline underline-offset-2 hover:text-white/80";
 
 export default function UkHomePage() {
+  if (!UK_LIVE) return <ComingSoon />; // switched on with NEXT_PUBLIC_UK_LIVE=1 (src/lib/markets.ts)
   const flat = locationsFor("GB");
   const popular = POPULAR.map((name) => flat.find((l) => l.name === name)!).map((l) => ({ key: l.key, label: l.aliases[0] ?? l.name }));
 
@@ -204,3 +208,32 @@ export default function UkHomePage() {
   );
 }
 
+
+/** Shown while the UK market is in progress: no listings, no search and no agent sign-up, only the notice. */
+function ComingSoon() {
+  return (
+    <section className="relative isolate overflow-hidden">
+      <div className="absolute inset-0 -z-10">
+        <ScenePhoto photo="londonSouthwarkSunrise" scene="skyline" uid="uk-soon" sizes="100vw" priority />
+      </div>
+      <div className="grain absolute inset-0 -z-10 bg-gradient-to-b from-sea-950/70 via-sea-950/60 to-sea-950/85" />
+      <div className="mx-auto flex min-h-[70vh] max-w-3xl flex-col items-center justify-center px-4 py-24 text-center text-white sm:px-6">
+        <span className="rounded-full bg-white/15 px-4 py-1.5 text-sm font-semibold ring-1 ring-white/30 backdrop-blur-md">Coming soon</span>
+        <h1 className="mt-6 text-[40px] font-bold leading-[1.05] sm:text-6xl">The United Kingdom is on its way</h1>
+        <p className="mt-5 max-w-2xl text-[17px] leading-relaxed text-white/90">
+          We are getting ready to open Go Search Property in the UK, with flats and houses for sale and to rent from agents who belong to an approved redress scheme. UK listings will appear here once we open.
+        </p>
+        <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-white/75">Until then, no UK properties are advertised on Go Search Property.</p>
+        <div className="mt-9 flex flex-wrap justify-center gap-3">
+          <Link href="/uae" className="rounded-full bg-mango-500 px-5 py-3 text-sm font-bold text-sea-950 transition-colors hover:bg-mango-400">Browse the UAE</Link>
+          <Link href="/thailand" className="rounded-full px-5 py-3 text-sm font-semibold text-white ring-1 ring-white/40 transition-colors hover:bg-white/10">Browse Thailand</Link>
+          <Link href="/" className="rounded-full px-5 py-3 text-sm font-semibold text-white ring-1 ring-white/40 transition-colors hover:bg-white/10">Browse the Philippines</Link>
+        </div>
+        <p className="mt-10 text-sm text-white/70">
+          An estate or letting agent in the UK?{" "}
+          <Link href="/contact" className="font-semibold text-white underline underline-offset-2 hover:text-mango-300">Contact us</Link> to hear when listing opens.
+        </p>
+      </div>
+    </section>
+  );
+}

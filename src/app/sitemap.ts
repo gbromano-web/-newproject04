@@ -1,13 +1,14 @@
 import type { MetadataRoute } from "next";
 import { connection } from "next/server";
 import { SAMPLE_DATA } from "@/lib/ph/preview";
-import { SA_FAL_LICENCE } from "@/lib/markets";
+import { SA_FAL_LICENCE, UK_LIVE } from "@/lib/markets";
 import { liveListingSlugs } from "@/lib/server/listings-repo";
 import { log } from "@/lib/server/request";
 
 const SITE = (process.env.NEXT_PUBLIC_SITE_URL || "https://gosearchproperty.com").replace(/\/$/, "");
+const UK = UK_LIVE ? ["/uk", "/uk/search", "/uk/calculator", "/uk/pricing"] : [];
 const SAUDI = SA_FAL_LICENCE ? ["/saudi", "/saudi/search", "/saudi/calculator", "/saudi/pricing"] : [];
-const PAGES = ["/", "/search", "/calculator", "/uae", "/uae/search", "/uae/calculator", "/pricing", "/uae/pricing", "/thailand", "/thailand/search", "/thailand/calculator", "/thailand/pricing", "/uk", "/uk/search", "/uk/calculator", "/uk/pricing", ...SAUDI, "/about", "/contact", "/terms", "/privacy"];
+const PAGES = ["/", "/search", "/calculator", "/uae", "/uae/search", "/uae/calculator", "/pricing", "/uae/pricing", "/thailand", "/thailand/search", "/thailand/calculator", "/thailand/pricing", ...UK, ...SAUDI, "/about", "/contact", "/terms", "/privacy"];
 
 /** Public pages plus every live listing. Sample listings are never listed. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

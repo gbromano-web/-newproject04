@@ -1,3 +1,4 @@
+import { UK_LIVE } from "@/lib/markets";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
@@ -25,7 +26,7 @@ export default function SignUpPage() {
       ) : (
         <>
           <p className="mt-1.5 mb-6 text-sm text-ink-soft">
-            For brokers and agents in the Philippines, the UAE, Thailand and the UK. After you confirm your email, we check your licence or registration and email you when your account is active.{" "}
+            For brokers and agents in the Philippines, the UAE{UK_LIVE ? ", Thailand and the UK" : " and Thailand"}. After you confirm your email, we check your licence or registration and email you when your account is active.{" "}
             Starting is free, with 25 live listings during the launch offer: <Link href="/pricing" className="font-semibold text-sea-900 underline">see plans</Link>.
           </p>
           <Suspense fallback={<div className="h-[56rem]" />}>

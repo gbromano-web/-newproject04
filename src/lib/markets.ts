@@ -249,8 +249,15 @@ export const MARKETS: Record<CountryCode, Market> = { PH, AE, SA, TH, GB };
  * menus stay hidden. Read at build time.
  */
 export const SA_FAL_LICENCE = (process.env.NEXT_PUBLIC_SA_FAL_LICENCE ?? "").trim() || null;
-// Thailand and the UK need no portal licence, so they are always live.
-export const LIVE_COUNTRIES: CountryCode[] = SA_FAL_LICENCE ? ["PH", "AE", "TH", "GB", "SA"] : ["PH", "AE", "TH", "GB"];
+/**
+ * The UK market is built but shown as "in progress" (menu "Soon", a notice at
+ * /uk, no listings or agent sign-up) until NEXT_PUBLIC_UK_LIVE=1 is set and the
+ * site redeployed. Before switching it on, apply the live database rules
+ * (migration 26_uk_rules: UK agent check and listing trigger). Read at build time.
+ */
+export const UK_LIVE = process.env.NEXT_PUBLIC_UK_LIVE === "1";
+// Thailand needs no portal licence, so it is always live.
+export const LIVE_COUNTRIES: CountryCode[] = ["PH", "AE", "TH", ...(UK_LIVE ? (["GB"] as const) : []), ...(SA_FAL_LICENCE ? (["SA"] as const) : [])];
 export const isLive = (code: string | null | undefined): code is CountryCode => !!code && (LIVE_COUNTRIES as string[]).includes(code);
 
 export const marketOf = (code: CountryCode | undefined | null): Market => MARKETS[code ?? "PH"] ?? PH;

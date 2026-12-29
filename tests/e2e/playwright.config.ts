@@ -52,6 +52,8 @@ const siteEnv = {
   ADMIN_EMAILS: "admin@test.local",
   // Saudi Arabia is switched on in tests (production: once the portal holds its REGA FAL licence)
   NEXT_PUBLIC_SA_FAL_LICENCE: "7000000001",
+  // The UK is switched on in tests (production: NEXT_PUBLIC_UK_LIVE=1 once it opens)
+  NEXT_PUBLIC_UK_LIVE: "1",
   // AUTH_TEST_WITHOUT_CRM=1 tests the site as it is before the CRM is set up: no settings, no migration 10
   ...(process.env.AUTH_TEST_WITHOUT_CRM ? {} : crmEnv),
 };
