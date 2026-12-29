@@ -621,7 +621,7 @@ The fourth market, **live at once**: Thailand has no licence for property websit
 
 ### 3.28 United Kingdom (`/uk`), added 29 Dec 2026
 
-The fifth market, **live at once**: the UK has no licence for property websites or agents. Pounds (GBP, £), square feet, rent monthly, menus "UK". Code: market `GB` in `src/lib/markets.ts`, `src/lib/uk/` (places with nation, finance and tax rules, agent credentials, material-information values), `src/components/uk/` (calculator). Visitors in the UK who open `/` go to `/uk`. No ownership badge or "International buyers" filter: anyone may buy (`ownershipBadge`/`ownershipFilter` are `null`).
+The fifth market. **In progress (switched off) since 29 Dec 2026:** the menu shows "Soon", `/uk` shows a coming-soon notice (noindex), its other pages redirect there, and UK sign-up, footer and sitemap entries are hidden. **To open it:** apply `26_uk_rules` on the live database, then set `NEXT_PUBLIC_UK_LIVE=1` in Vercel (Production) and redeploy. The UK has no licence for property websites or agents. Pounds (GBP, £), square feet, rent monthly, menus "UK". Code: market `GB` in `src/lib/markets.ts`, `src/lib/uk/` (places with nation, finance and tax rules, agent credentials, material-information values), `src/components/uk/` (calculator). Visitors in the UK who open `/` go to `/uk`. No ownership badge or "International buyers" filter: anyone may buy (`ownershipBadge`/`ownershipFilter` are `null`).
 
 **Agents** (`UK_AGENT`): sign up with a redress scheme (`TPO` or `PRS`) and membership number, or a Scottish Letting Agent Register number (`LARN` + 7 digits); one is required (`agent_license_fields`). The admin checks the number on the scheme's public register (or the Scottish register) and that the name matches.
 
