@@ -1,3 +1,5 @@
+import { redirect } from "next/navigation";
+import { UK_LIVE } from "@/lib/markets";
 import type { Metadata } from "next";
 import { PricingPage } from "@/components/pricing-page";
 
@@ -8,5 +10,6 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
+  if (!UK_LIVE) redirect("/uk"); // in progress: only the notice at /uk
   return <PricingPage country="GB" />;
 }
