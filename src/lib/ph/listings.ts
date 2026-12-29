@@ -16,7 +16,7 @@ export interface PhAgent {
   id: string;
   name: string;
   initials: string;
-  licenseType: "REAL_ESTATE_BROKER" | "REAL_ESTATE_SALESPERSON" | "UAE_BROKER" | "SA_BROKER" | "TH_AGENT";
+  licenseType: "REAL_ESTATE_BROKER" | "REAL_ESTATE_SALESPERSON" | "UAE_BROKER" | "SA_BROKER" | "TH_AGENT" | "UK_AGENT";
   license: string; // "PRC 0031874", "DHSUD 2025-11823" or "RERA BRN 54321"
   /** UAE: the brokerage's office registration, e.g. "RERA ORN 12345" (Dubai ads show both BRN and ORN) */
   office?: string;
@@ -48,6 +48,8 @@ export interface PhListing {
   rentPeriod?: "MONTHLY" | "YEARLY" | "DAILY";
   /** UAE rentals: number of cheques the yearly rent can be paid in */
   rentCheques?: number;
+  /** UK material information */
+  uk?: { tenure?: string; leaseYears?: number; serviceCharge?: number; groundRent?: number; councilTaxBand?: string; epcRating?: string; deposit?: number };
   /** UAE: advertising permit number (Trakheesi in Dubai, Madhmoun in Abu Dhabi) */
   adPermit?: string;
   /** UAE: which permit system, from the emirate ("DLD Trakheesi permit") */

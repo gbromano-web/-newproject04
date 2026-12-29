@@ -5,6 +5,7 @@ import clsx from "clsx";
 import { Message, input, label } from "@/app/agent/forms";
 import { marketOf, type CountryCode } from "@/lib/markets";
 import type { ListingValues, LocationOption } from "@/lib/server/listing-editor";
+import { COUNCIL_TAX_BANDS, EPC_RATINGS, TENURES, TENURE_LABEL } from "@/lib/uk/material";
 import { saveListing, type ListingFormState } from "./actions";
 
 const LISTING_TYPES = ["SALE", "RENT", "PRE_SELLING", "FORECLOSED"] as const;
@@ -29,13 +30,15 @@ export function ListingForm({ id, country, locations, values }: { id?: string; c
   const ae = country === "AE";
   const sa = country === "SA";
   const th = country === "TH";
+  const uk = country === "GB";
   const gulf = ae || sa;
   const [listingType, setListingType] = useState(v.listingType);
   const [propertyType, setPropertyType] = useState(v.propertyType);
   const [locationId, setLocationId] = useState(v.locationId);
   const lotOnly = propertyType === "LOT_ONLY" || propertyType === "AGRICULTURAL";
-  const unit = ae ? "sqft" : "sqm";
-  const currency = ae ? "AED" : sa ? "SAR" : th ? "฿" : "₱";
+  const unit = m.areaUnit;
+  const currency = ae ? "AED" : sa ? "SAR" : th ? "฿" : uk ? "£" : "₱";
+  const [tenure, setTenure] = useState(v.tenure);
   const permit = locations.find((l) => l.id === locationId)?.permit ?? null;
   const bad = (f: keyof ListingValues) => (state.field === f ? { "aria-invalid": true as const, autoFocus: true } : {});
   const field = (f: keyof ListingValues) => clsx(input, state.field === f && "border-red-500 ring-2 ring-red-500/20");
@@ -50,7 +53,7 @@ export function ListingForm({ id, country, locations, values }: { id?: string; c
         <label className={clsx(label, "sm:col-span-2")}>
           Title
           <input name="title" required minLength={10} maxLength={120} defaultValue={v.title} className={field("title")} {...bad("title")}
-            placeholder={ae ? "2BR apartment with marina view in Dubai Marina" : sa ? "3BR villa with private pool in Al Malqa, Riyadh" : th ? "1BR condo near BTS Thong Lo, Bangkok" : "Furnished 1BR condo near High Street, BGC"} />
+            placeholder={ae ? "2BR apartment with marina view in Dubai Marina" : sa ? "3BR villa with private pool in Al Malqa, Riyadh" : th ? "1BR condo near BTS Thong Lo, Bangkok" : uk ? "Two-bedroom flat with balcony in Islington, London" : "Furnished 1BR condo near High Street, BGC"} />
         </label>
         <label className={label}>
           Listing
@@ -82,7 +85,7 @@ export function ListingForm({ id, country, locations, values }: { id?: string; c
         <label className={label}>
           {listingType === "RENT" ? `Rent (${currency})` : `Price (${currency})`}
           <input name="price" required inputMode="decimal" defaultValue={v.price} className={clsx(field("price"), "price")} {...bad("price")}
-            placeholder={ae ? "2,450,000" : sa ? "2,800,000" : th ? "6,500,000" : "12,500,000"} />
+            placeholder={ae ? "2,450,000" : sa ? "2,800,000" : th ? "6,500,000" : uk ? (listingType === "RENT" ? "2,400" : "650,000") : "12,500,000"} />
         </label>
         {listingType === "RENT" && (
           <label className={label}>
@@ -103,14 +106,14 @@ export function ListingForm({ id, country, locations, values }: { id?: string; c
         {listingType === "PRE_SELLING" && (
           <>
             <label className={label}>
-              {gulf || th ? "Handover" : "Turnover"} quarter
+              {gulf || th || uk ? "Handover" : "Turnover"} quarter
               <select name="turnoverQuarter" defaultValue={v.turnoverQuarter} className={field("turnoverQuarter")} {...bad("turnoverQuarter")}>
                 <option value="">Choose…</option>
                 {[1, 2, 3, 4].map((q) => <option key={q} value={q}>Q{q}</option>)}
               </select>
             </label>
             <label className={label}>
-              {gulf || th ? "Handover" : "Turnover"} year
+              {gulf || th || uk ? "Handover" : "Turnover"} year
               <input name="turnoverYear" type="number" min={new Date().getFullYear()} max={new Date().getFullYear() + 15} defaultValue={v.turnoverYear} className={field("turnoverYear")} {...bad("turnoverYear")} />
             </label>
           </>
@@ -147,7 +150,7 @@ export function ListingForm({ id, country, locations, values }: { id?: string; c
         )}
         {(lotOnly || propertyType === "HOUSE_AND_LOT" || propertyType === "TOWNHOUSE" || propertyType === "COMMERCIAL" || propertyType === "WAREHOUSE") && (
           <label className={label}>
-            {gulf ? "Plot" : th ? "Land" : "Lot"} area ({unit}){!lotOnly && propertyType !== "HOUSE_AND_LOT" && <span className="font-normal text-ink-soft"> (optional)</span>}
+            {gulf || uk ? "Plot" : th ? "Land" : "Lot"} area ({unit}){!lotOnly && propertyType !== "HOUSE_AND_LOT" && <span className="font-normal text-ink-soft"> (optional)</span>}
             <input name="lotArea" inputMode="decimal" defaultValue={v.lotArea} className={field("lotArea")} {...bad("lotArea")} />
           </label>
         )}
@@ -176,6 +179,59 @@ export function ListingForm({ id, country, locations, values }: { id?: string; c
         )}
       </fieldset>
 
+      {uk ? (
+      <fieldset className="grid gap-4 sm:grid-cols-2">
+        <legend className="mb-2 text-base font-bold text-sea-950">Material information</legend>
+        <p className="-mt-1 text-xs text-ink-soft sm:col-span-2">UK trading standards guidance says every listing must show these, so buyers and tenants can decide. They appear on the listing.</p>
+        <label className={label}>
+          Council tax band
+          <select name="councilTaxBand" required defaultValue={v.councilTaxBand} className={field("councilTaxBand")} {...bad("councilTaxBand")}>
+            <option value="">Choose…</option>
+            {COUNCIL_TAX_BANDS.map((b) => <option key={b} value={b}>{b === "RATES" ? "Domestic rates (Northern Ireland)" : b === "EXEMPT" ? "Exempt" : b === "I" ? "Band I (Wales)" : `Band ${b}`}</option>)}
+          </select>
+        </label>
+        <label className={label}>
+          EPC rating
+          <select name="epcRating" required defaultValue={v.epcRating} className={field("epcRating")} {...bad("epcRating")}>
+            <option value="">Choose…</option>
+            {EPC_RATINGS.map((r) => <option key={r} value={r}>{r === "EXEMPT" ? "Exempt (no EPC needed)" : r}</option>)}
+          </select>
+        </label>
+        {listingType === "RENT" ? (
+          <label className={label}>
+            Tenancy deposit (£)
+            <input name="deposit" required inputMode="decimal" defaultValue={v.deposit} className={field("deposit")} {...bad("deposit")} placeholder="2,770" />
+            <span className="mt-1 block text-xs font-normal text-ink-soft">In England the cap is five weeks&apos; rent (six if the yearly rent is £50,000 or more).</span>
+          </label>
+        ) : (
+          <>
+            <label className={label}>
+              Tenure
+              <select name="tenure" required value={tenure} onChange={(e) => setTenure(e.target.value)} className={field("tenure")} {...bad("tenure")}>
+                <option value="">Choose…</option>
+                {TENURES.map((t) => <option key={t} value={t}>{TENURE_LABEL[t]}</option>)}
+              </select>
+            </label>
+            {(tenure === "LEASEHOLD" || tenure === "SHARE_OF_FREEHOLD") && (
+              <>
+                <label className={label}>
+                  Years left on the lease{tenure === "SHARE_OF_FREEHOLD" && <span className="font-normal text-ink-soft"> (optional)</span>}
+                  <input name="leaseYears" type="number" min={0} max={999} required={tenure === "LEASEHOLD"} defaultValue={v.leaseYears} className={field("leaseYears")} {...bad("leaseYears")} />
+                </label>
+                <label className={label}>
+                  Service charge per year (£) <span className="font-normal text-ink-soft">(if any)</span>
+                  <input name="serviceCharge" inputMode="decimal" defaultValue={v.serviceCharge} className={field("serviceCharge")} {...bad("serviceCharge")} />
+                </label>
+                <label className={label}>
+                  Ground rent per year (£) <span className="font-normal text-ink-soft">(if any)</span>
+                  <input name="groundRent" inputMode="decimal" defaultValue={v.groundRent} className={field("groundRent")} {...bad("groundRent")} />
+                </label>
+              </>
+            )}
+          </>
+        )}
+      </fieldset>
+      ) : (
       <fieldset className="grid gap-4 sm:grid-cols-2">
         <legend className="mb-2 text-base font-bold text-sea-950">Ownership</legend>
         {!gulf && !th && (
@@ -194,6 +250,7 @@ export function ListingForm({ id, country, locations, values }: { id?: string; c
           </label>
         )}
       </fieldset>
+      )}
 
       <label className={label}>
         Description

@@ -1,16 +1,16 @@
 // The markets the site serves. Everything that differs between the
-// Philippines, the UAE, Saudi Arabia and Thailand (currency, labels, licences, paths) is
+// Philippines, the UAE, Saudi Arabia, Thailand and the UK (currency, labels, licences, paths) is
 // read from here, so pages and components stay shared.
 
 import type { ListingType, PropertyType } from "./ph/listings";
 
-export type CountryCode = "PH" | "AE" | "SA" | "TH";
+export type CountryCode = "PH" | "AE" | "SA" | "TH" | "GB";
 
 export interface Market {
   code: CountryCode;
   name: string; // "Philippines", "UAE", "Saudi Arabia"
   inName: string; // "in the Philippines", "in the UAE"
-  currency: "PHP" | "AED" | "SAR" | "THB";
+  currency: "PHP" | "AED" | "SAR" | "THB" | "GBP";
   locale: string;
   home: string;
   search: string;
@@ -27,8 +27,9 @@ export interface Market {
   areaUnit: "sqm" | "sqft";
   defaultRentPeriod: "MONTHLY" | "YEARLY";
   /** Badge for listings foreigners can buy outright */
-  ownershipBadge: string;
-  ownershipFilter: { title: string; body: string };
+  /** Null where foreigners can buy anything (the UK): no badge and no filter */
+  ownershipBadge: string | null;
+  ownershipFilter: { title: string; body: string } | null;
   saleSteps: number[];
   rentSteps: number[];
   locationPlaceholder: string;
@@ -202,7 +203,44 @@ const TH: Market = {
   plotWord: "land",
 };
 
-export const MARKETS: Record<CountryCode, Market> = { PH, AE, SA, TH };
+const GB: Market = {
+  code: "GB",
+  name: "United Kingdom",
+  inName: "in the UK",
+  currency: "GBP",
+  locale: "en-GB",
+  home: "/uk",
+  search: "/uk/search",
+  calculator: "/uk/calculator",
+  listingTypes: ["SALE", "RENT", "PRE_SELLING"],
+  listingTypeLabel: { SALE: "For sale", RENT: "To rent", PRE_SELLING: "New home", FORECLOSED: "Repossession" },
+  tabLabel: { SALE: "Buy", RENT: "Rent", PRE_SELLING: "New homes", FORECLOSED: "Repossessions" },
+  propertyTypes: ["CONDOMINIUM", "TOWNHOUSE", "HOUSE_AND_LOT", "LOT_ONLY", "COMMERCIAL", "AGRICULTURAL", "WAREHOUSE"],
+  propertyTypeLabel: {
+    CONDOMINIUM: "Flat", TOWNHOUSE: "Terraced house", HOUSE_AND_LOT: "House", LOT_ONLY: "Land",
+    COMMERCIAL: "Commercial", AGRICULTURAL: "Farm", WAREHOUSE: "Warehouse",
+  },
+  propertyTypeNoun: {
+    CONDOMINIUM: "Flats", TOWNHOUSE: "Terraced houses", HOUSE_AND_LOT: "Houses", LOT_ONLY: "Land",
+    COMMERCIAL: "Commercial properties", AGRICULTURAL: "Farms", WAREHOUSE: "Warehouses",
+  },
+  areaUnit: "sqft",
+  defaultRentPeriod: "MONTHLY",
+  // Anyone may buy property in the UK, so there is no ownership badge or filter
+  ownershipBadge: null,
+  ownershipFilter: null,
+  saleSteps: [150_000, 250_000, 350_000, 500_000, 750_000, 1_000_000, 1_500_000, 2_000_000, 3_000_000, 5_000_000],
+  rentSteps: [1_000, 1_500, 2_000, 2_500, 3_000, 4_000, 6_000, 10_000],
+  locationPlaceholder: "City, area or postcode district",
+  hasViber: false,
+  privacyLaw: "the UK GDPR and the Data Protection Act 2018",
+  short: "UK",
+  pricing: "/uk/pricing",
+  timeZone: "Europe/London",
+  plotWord: "plot",
+};
+
+export const MARKETS: Record<CountryCode, Market> = { PH, AE, SA, TH, GB };
 
 /**
  * Saudi Arabia goes live only once the portal holds REGA's FAL licence for
@@ -211,8 +249,8 @@ export const MARKETS: Record<CountryCode, Market> = { PH, AE, SA, TH };
  * menus stay hidden. Read at build time.
  */
 export const SA_FAL_LICENCE = (process.env.NEXT_PUBLIC_SA_FAL_LICENCE ?? "").trim() || null;
-// Thailand needs no portal licence (and has no agent licensing), so it is always live.
-export const LIVE_COUNTRIES: CountryCode[] = SA_FAL_LICENCE ? ["PH", "AE", "TH", "SA"] : ["PH", "AE", "TH"];
+// Thailand and the UK need no portal licence, so they are always live.
+export const LIVE_COUNTRIES: CountryCode[] = SA_FAL_LICENCE ? ["PH", "AE", "TH", "GB", "SA"] : ["PH", "AE", "TH", "GB"];
 export const isLive = (code: string | null | undefined): code is CountryCode => !!code && (LIVE_COUNTRIES as string[]).includes(code);
 
 export const marketOf = (code: CountryCode | undefined | null): Market => MARKETS[code ?? "PH"] ?? PH;
@@ -222,6 +260,7 @@ export function marketFromPath(path: string): CountryCode | null {
   if (path === "/uae" || path.startsWith("/uae/")) return "AE";
   if (path === "/saudi" || path.startsWith("/saudi/")) return "SA";
   if (path === "/thailand" || path.startsWith("/thailand/")) return "TH";
+  if (path === "/uk" || path.startsWith("/uk/")) return "GB";
   if (path === "/" || path.startsWith("/search") || path.startsWith("/calculator")) return "PH";
   return null;
 }

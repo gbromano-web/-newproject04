@@ -2,6 +2,21 @@ import type { CountryCode } from "@/lib/markets";
 
 /** Small national flags drawn as SVG, so they look the same on every system (emoji flags do not show on Windows). */
 export function Flag({ code, className = "h-3.5 w-5" }: { code: CountryCode; className?: string }) {
+  if (code === "GB") {
+    // Union flag, simplified for small sizes
+    return (
+      <svg viewBox="0 0 60 30" className={`${className} shrink-0 rounded-[2px] ring-1 ring-black/10`} aria-hidden>
+        <clipPath id="gb-clip"><path d="M0,0 v30 h60 v-30 z" /></clipPath>
+        <g clipPath="url(#gb-clip)">
+          <path d="M0,0 v30 h60 v-30 z" fill="#012169" />
+          <path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" strokeWidth="6" />
+          <path d="M0,0 L60,30 M60,0 L0,30" stroke="#C8102E" strokeWidth="2" />
+          <path d="M30,0 v30 M0,15 h60" stroke="#fff" strokeWidth="10" />
+          <path d="M30,0 v30 M0,15 h60" stroke="#C8102E" strokeWidth="6" />
+        </g>
+      </svg>
+    );
+  }
   if (code === "TH") {
     // Red, white, blue (double width), white, red
     return (

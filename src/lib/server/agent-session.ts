@@ -38,11 +38,11 @@ export type SessionAgent = {
 
 /** What an agent submitted at sign-up, kept on their Supabase account until an admin approves it. */
 export type AgentApplication = {
-  country: "PH" | "AE" | "SA" | "TH";
+  country: "PH" | "AE" | "SA" | "TH" | "GB";
   fullName: string;
   mobile: string;
   brokerage?: string;
-  licenseType: "REAL_ESTATE_BROKER" | "REAL_ESTATE_SALESPERSON" | "UAE_BROKER" | "SA_BROKER" | "TH_AGENT";
+  licenseType: "REAL_ESTATE_BROKER" | "REAL_ESTATE_SALESPERSON" | "UAE_BROKER" | "SA_BROKER" | "TH_AGENT" | "UK_AGENT";
   prcLicenseNumber?: string;
   dhsudAccreditationNumber?: string;
   supervisingBrokerPrc?: string;
@@ -53,6 +53,9 @@ export type AgentApplication = {
   falLicenseNumber?: string;
   thaiCompanyNumber?: string;
   thaiAssociationNumber?: string;
+  ukRedressScheme?: "TPO" | "PRS";
+  ukRedressNumber?: string;
+  ukLettingAgentNumber?: string;
   consentedAt: string;
   termsVersion: string;
 };
@@ -61,7 +64,7 @@ export type Session = { userId: string; email: string; agent: SessionAgent | nul
 
 function applicationOf(meta: unknown): AgentApplication | null {
   const a = (meta as { application?: unknown } | null)?.application as Partial<AgentApplication> | undefined;
-  return a && typeof a === "object" && (a.country === "PH" || a.country === "AE" || a.country === "SA" || a.country === "TH") && typeof a.fullName === "string" ? (a as AgentApplication) : null;
+  return a && typeof a === "object" && (a.country === "PH" || a.country === "AE" || a.country === "SA" || a.country === "TH" || a.country === "GB") && typeof a.fullName === "string" ? (a as AgentApplication) : null;
 }
 
 /**
@@ -88,6 +91,7 @@ export async function sessionFor(user: { id: string; email?: string; user_metada
               CASE WHEN a."licenseType" = 'UAE_BROKER'
                    THEN NULLIF(btrim(concat_ws(' ', a."uaeRegulator", a."uaeBrokerNumber")), '')
                    WHEN a."licenseType" = 'SA_BROKER' THEN 'REGA FAL ' || a."falLicenseNumber"
+                   WHEN a."licenseType" = 'UK_AGENT' THEN COALESCE(NULLIF(concat_ws(', ', CASE a."ukRedressScheme" WHEN 'PRS' THEN 'Property Redress ' WHEN 'TPO' THEN 'TPO ' END || a."ukRedressNumber", 'Scottish letting agent ' || a."ukLettingAgentNumber"), ''), 'Registered agent')
                    WHEN a."licenseType" = 'TH_AGENT' THEN COALESCE(NULLIF(concat_ws(', ', 'DBD ' || a."thaiCompanyNumber", a."thaiAssociationNumber"), ''), 'Registered agent')
                    ELSE COALESCE(a."prcLicenseNumber", a."dhsudAccreditationNumber") END AS "licenseNumber", ag.name AS agency
          FROM "Agent" a

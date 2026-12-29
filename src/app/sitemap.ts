@@ -7,11 +7,11 @@ import { log } from "@/lib/server/request";
 
 const SITE = (process.env.NEXT_PUBLIC_SITE_URL || "https://gosearchproperty.com").replace(/\/$/, "");
 const SAUDI = SA_FAL_LICENCE ? ["/saudi", "/saudi/search", "/saudi/calculator", "/saudi/pricing"] : [];
-const PAGES = ["/", "/search", "/calculator", "/uae", "/uae/search", "/uae/calculator", "/pricing", "/uae/pricing", "/thailand", "/thailand/search", "/thailand/calculator", "/thailand/pricing", ...SAUDI, "/about", "/contact", "/terms", "/privacy"];
+const PAGES = ["/", "/search", "/calculator", "/uae", "/uae/search", "/uae/calculator", "/pricing", "/uae/pricing", "/thailand", "/thailand/search", "/thailand/calculator", "/thailand/pricing", "/uk", "/uk/search", "/uk/calculator", "/uk/pricing", ...SAUDI, "/about", "/contact", "/terms", "/privacy"];
 
 /** Public pages plus every live listing. Sample listings are never listed. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const pages: MetadataRoute.Sitemap = PAGES.map((p) => ({ url: SITE + p, changeFrequency: ["/", "/search", "/uae", "/uae/search", "/saudi", "/saudi/search", "/thailand", "/thailand/search"].includes(p) ? "daily" : "monthly" }));
+  const pages: MetadataRoute.Sitemap = PAGES.map((p) => ({ url: SITE + p, changeFrequency: ["/", "/search", "/uae", "/uae/search", "/saudi", "/saudi/search", "/thailand", "/thailand/search", "/uk", "/uk/search"].includes(p) ? "daily" : "monthly" }));
   if (SAMPLE_DATA) return pages;
   await connection(); // outside the try: the build stops here on purpose, which is not a failure
   try {

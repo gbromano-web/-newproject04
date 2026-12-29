@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ukLicence } from "@/lib/uk/licence";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowLeft, CheckCircle2, Clock } from "lucide-react";
@@ -15,6 +16,8 @@ export const metadata: Metadata = { title: "Agent applications", robots: { index
 const when = (d: Date) => new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dubai" }).format(d);
 
 function licence(a: Applicant["application"]): { label: string; check: string } {
+  if (a.licenseType === "UK_AGENT")
+    return { label: ukLicence(a.ukRedressScheme, a.ukRedressNumber, a.ukLettingAgentNumber), check: "UK agents have no licence: check the membership on the scheme's public register (The Property Ombudsman or Property Redress), or a Scottish letting agent on the Scottish Letting Agent Register, and that the name matches." };
   if (a.licenseType === "TH_AGENT")
     return { label: thaiLicence(a.thaiCompanyNumber, a.thaiAssociationNumber), check: "Thailand has no agent licence: check the company on the DBD DataWarehouse (datawarehouse.dbd.go.th) or the membership with the association, and that the name matches." };
   if (a.licenseType === "SA_BROKER")
@@ -50,7 +53,7 @@ async function Applications() {
                   <span className="text-xs text-ink-soft">Applied {when(new Date(p.appliedAt))}</span>
                 </div>
                 <dl className="mt-3 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
-                  <div><dt className="inline text-ink-soft">Country: </dt><dd className="inline">{p.application.country === "AE" ? "UAE" : p.application.country === "SA" ? "Saudi Arabia" : p.application.country === "TH" ? "Thailand" : "Philippines"}</dd></div>
+                  <div><dt className="inline text-ink-soft">Country: </dt><dd className="inline">{p.application.country === "AE" ? "UAE" : p.application.country === "SA" ? "Saudi Arabia" : p.application.country === "TH" ? "Thailand" : p.application.country === "GB" ? "United Kingdom" : "Philippines"}</dd></div>
                   <div><dt className="inline text-ink-soft">Licence: </dt><dd className="inline">{l.label}</dd></div>
                   <div><dt className="inline text-ink-soft">Email: </dt><dd className="inline break-all">{p.email}</dd></div>
                   <div><dt className="inline text-ink-soft">Mobile: </dt><dd className="inline">{p.application.mobile}</dd></div>

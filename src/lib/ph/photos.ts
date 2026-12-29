@@ -198,6 +198,47 @@ export const PHOTOS = {
     "photo-1722483537725-3807a1bb78c7", "N10DaC0T8Pg", "Mike Anderson", "anderson_mike",
     "Ao Nang Beach in Krabi at sunset, a boat in the distance",
   ),
+  // United Kingdom (each checked on its Unsplash page: location and the free Unsplash License, December 2026)
+  londonSouthwarkSunrise: unsplash(
+    "photo-1511882018853-d4006256d2e6", "JlSHJOa-DCE", "tom coe", "tomcoe",
+    "Sunrise over the Thames and the City of London, seen from Southwark Bridge",
+  ),
+  londonEyeDusk: unsplash(
+    "photo-1754131359789-d1a096d6cd65", "nQVTLbuacfY", "Bruce Barrow", "bruceb_uk",
+    "The London Eye lit up over the Thames at dusk, from Temple Pier",
+  ),
+  canaryWharf: unsplash(
+    "photo-1767171223461-b695ac12d4bf", "JnxOE2qKYrc", "Nitin Tulswani", "nitintulswani",
+    "The towers of Canary Wharf in east London",
+  ),
+  edinburghCaltonHill: unsplash(
+    "photo-1595599014147-a419c147bdc0", "d7_TtRp1s9s", "Connor Mollison", "connormollison",
+    "Edinburgh's skyline at sunset from Calton Hill, with the Dugald Stewart Monument",
+  ),
+  edinburghCastle: unsplash(
+    "photo-1592039135781-1ac4f03d3351", "fzx7eUbaqww", "Mohammed Alhinai", "mzm0203",
+    "Edinburgh Castle on its rock above the city",
+  ),
+  manchesterCastlefield: unsplash(
+    "photo-1627226890711-fd1fdc35d77e", "8FXfFLJ0n0k", "Chris Curry", "chriscurry92",
+    "Brick warehouses and new apartment towers in Castlefield, Manchester",
+  ),
+  bristolCliftonBridge: unsplash(
+    "photo-1691665111703-5f7cb4a78a01", "2U4J-U402v0", "Frank Schlattmann", "frankschlattmann",
+    "The Clifton Suspension Bridge over the Avon Gorge, Bristol",
+  ),
+  liverpoolLiverBuilding: unsplash(
+    "photo-1662121492504-901cdcf4fa5d", "k4Xf8C8oJWs", "Sreekumar Pillai", "sreeji",
+    "The Royal Liver Building on Liverpool's waterfront",
+  ),
+  glasgowClyde: unsplash(
+    "photo-1662455975058-2a19b93cadbe", "ptvlRRoX0ps", "Cat Bassano", "catbassano",
+    "The River Clyde in Glasgow on a summer evening",
+  ),
+  cardiffBay: unsplash(
+    "photo-1623493802068-af819642f12b", "SQQ81UjpoW4", "Jonny Gios", "supergios",
+    "Wales Millennium Centre on Cardiff Bay",
+  ),
   surinBeach: unsplash(
     "photo-1579683670728-96c9abc7a088", "odpWSKMwql4", "Bence Biczó", "biczobence",
     "Surin Beach in Phuket from above, trees along the shore",

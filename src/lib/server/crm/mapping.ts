@@ -1,4 +1,4 @@
-import type { CountryCode } from "@/lib/markets";
+import { MARKETS, type CountryCode } from "@/lib/markets";
 import type { PublicListing } from "./client";
 
 /** Turns a CRM listing into what the site's own listing form holds, so both go through the same checks. No I/O here. */
@@ -36,7 +36,7 @@ export function findPlace(places: Place[], city: string | null, area: string | n
   return !city && areas.length === 1 ? areas[0] : null;
 }
 
-const BOUNDS: Record<CountryCode, [number, number, number, number]> = { PH: [4, 22, 116, 128], AE: [22, 27, 51, 57], SA: [16, 32.5, 34, 56], TH: [5.5, 20.5, 97.3, 105.7] };
+const BOUNDS: Record<CountryCode, [number, number, number, number]> = { PH: [4, 22, 116, 128], AE: [22, 27, 51, 57], SA: [16, 32.5, 34, 56], TH: [5.5, 20.5, 97.3, 105.7], GB: [49.8, 61, -8.7, 2] };
 
 /** The CRM's position when it is in the country, else the place's own. */
 export function position(l: PublicListing, place: Place, country: CountryCode): { lat: number; lng: number; exact: boolean } {
@@ -56,7 +56,7 @@ const day = (l: PublicListing, key: string) => /^(\d{4})-(\d{2})-(\d{2})/.exec(w
 const str = (n: number | null) => (n === null ? "" : String(n));
 
 export function toValues(l: PublicListing, locationId: string, country: CountryCode) {
-  const area = (sqm: number | null) => (sqm === null ? "" : (country === "AE" ? sqm * SQFT_PER_SQM : sqm).toFixed(2));
+  const area = (sqm: number | null) => (sqm === null ? "" : (MARKETS[country].areaUnit === "sqft" ? sqm * SQFT_PER_SQM : sqm).toFixed(2));
   const turnover = day(l, "turnover_date");
   return {
     title: l.title.replace(/\s+/g, " ").trim(),
@@ -81,6 +81,14 @@ export function toValues(l: PublicListing, locationId: string, country: CountryC
     turnoverYear: turnover?.[1] ?? "",
     foreclosingInstitution: words(detail(l, "foreclosing_institution")).slice(0, 120),
     adPermitNumber: l.adPermitNumber ?? "",
+    // UK material information, from the CRM's details when it has them
+    tenure: words(detail(l, "tenure")).toUpperCase().replace(/ /g, "_"),
+    leaseYears: words(detail(l, "lease_years_remaining")),
+    serviceCharge: words(detail(l, "service_charge_yearly")),
+    groundRent: words(detail(l, "ground_rent_yearly")),
+    councilTaxBand: words(detail(l, "council_tax_band")).toUpperCase(),
+    epcRating: words(detail(l, "epc_rating")).toUpperCase(),
+    deposit: words(detail(l, "deposit")),
   };
 }
 

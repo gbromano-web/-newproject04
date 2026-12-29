@@ -36,6 +36,16 @@ const cols = [
       ["Home loan calculator", "/thailand/calculator"],
     ],
   },
+  {
+    title: "United Kingdom",
+    links: [
+      ["Flats in London", "/uk/search?type=SALE&propertyType=CONDOMINIUM&location=London"],
+      ["Homes to rent in London", "/uk/search?type=RENT&location=London"],
+      ["Homes in Manchester", "/uk/search?type=SALE&location=Manchester"],
+      ["Homes in Edinburgh", "/uk/search?type=SALE&location=Edinburgh"],
+      ["Mortgage and stamp duty", "/uk/calculator"],
+    ],
+  },
   ...(SA_FAL_LICENCE
     ? [{
         title: "Saudi Arabia",
@@ -55,11 +65,11 @@ const cols = [
 export function SiteFooter() {
   return (
     <footer className="mt-28 bg-sea-950 text-white">
-      <div className={`mx-auto grid max-w-7xl gap-10 px-4 py-16 sm:px-6 ${SA_FAL_LICENCE ? "md:grid-cols-3 lg:grid-cols-[1.4fr_repeat(6,1fr)]" : "md:grid-cols-3 lg:grid-cols-[1.4fr_repeat(5,1fr)]"}`}>
+      <div className={`mx-auto grid max-w-7xl gap-10 px-4 py-16 sm:px-6 ${SA_FAL_LICENCE ? "md:grid-cols-3 lg:grid-cols-[1.4fr_repeat(7,1fr)]" : "md:grid-cols-3 lg:grid-cols-[1.4fr_repeat(6,1fr)]"}`}>
         <div className="space-y-4">
           <Logo inverted />
           <p className="max-w-xs text-sm leading-relaxed text-white/65">
-            Property in the Philippines, the UAE{SA_FAL_LICENCE ? ", Thailand and Saudi Arabia" : " and Thailand"}. Every agent shows a licence, registration or membership number you can check.
+            Property in the Philippines, the UAE, Thailand{SA_FAL_LICENCE ? ", the UK and Saudi Arabia" : " and the UK"}. Every agent shows a licence, registration or membership number you can check.
           </p>
           <CurrencySelect tone="dark" />
         </div>
@@ -79,7 +89,7 @@ export function SiteFooter() {
       <div className="border-t border-white/10">
         <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-6 text-xs text-white/45 sm:flex-row sm:justify-between sm:px-6">
           <p>© 2026 Go Search Property.{SAMPLE_DATA && " Sample listings for demonstration."}</p>
-          <p>Converted prices are estimates using {RATES_SOURCE}, {RATES_AS_OF}. Transactions are in the local currency: pesos in the Philippines, dirhams in the UAE, baht in Thailand{SA_FAL_LICENCE && ", riyals in Saudi Arabia"}.</p>
+          <p>Converted prices are estimates using {RATES_SOURCE}, {RATES_AS_OF}. Transactions are in the local currency: pesos in the Philippines, dirhams in the UAE, baht in Thailand, pounds in the UK{SA_FAL_LICENCE && ", riyals in Saudi Arabia"}.</p>
           {SA_FAL_LICENCE && <p>Saudi Arabia: REGA electronic real estate platform licence (FAL) {SA_FAL_LICENCE}.</p>}
         </div>
       </div>

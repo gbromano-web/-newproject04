@@ -34,7 +34,7 @@ export function PhListingCard({ l, priority = false }: { l: PhListing; priority?
           <StatusTag l={l} />
           <SaveButton item={{ id: l.id, slug: l.slug, title: l.title, price: formatListingPrice(l), location: l.locationLabel, photo: l.photos[0] }} />
         </div>
-        {openToForeigners && (
+        {openToForeigners && m.ownershipBadge && (
           <span className="pointer-events-none absolute bottom-3 left-3 flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-lagoon-700 backdrop-blur">
             <Globe2 className="size-3.5" /> {m.ownershipBadge}
           </span>

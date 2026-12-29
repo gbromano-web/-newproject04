@@ -98,10 +98,14 @@ ALTER TABLE "Agent" ADD CONSTRAINT agent_license_fields
     -- Thailand has no agent licence: a company registration (DBD) or association membership
     WHEN 'TH_AGENT'                THEN NULLIF(btrim("thaiCompanyNumber"), '') IS NOT NULL
                                         OR NULLIF(btrim("thaiAssociationNumber"), '') IS NOT NULL
+    -- UK has no agent licence: membership of an approved redress scheme (TPO or
+    -- Property Redress), or a Scottish Letting Agent Register number
+    WHEN 'UK_AGENT'                THEN (NULLIF(btrim("ukRedressNumber"), '') IS NOT NULL AND "ukRedressScheme" IS NOT NULL)
+                                        OR NULLIF(btrim("ukLettingAgentNumber"), '') IS NOT NULL
     ELSE FALSE -- a new licence type must be added here explicitly (NULL would pass the CHECK)
   END);
 
--- ─── Market rules (Philippines / UAE / Saudi Arabia / Thailand) ─────────────
+-- ─── Market rules (Philippines / UAE / Saudi Arabia / Thailand / UK) ────────
 ALTER TABLE "Property" DROP CONSTRAINT IF EXISTS property_rent_cheques;
 ALTER TABLE "Property" ADD CONSTRAINT property_rent_cheques
   CHECK ("rentCheques" IS NULL OR "rentCheques" BETWEEN 1 AND 12);
@@ -110,6 +114,9 @@ ALTER TABLE "Property" ADD CONSTRAINT property_rent_cheques
 -- places with an advertising-permit system (Location."adPermitSystem": Dubai
 -- DLD Trakheesi, Abu Dhabi ADREC Madhmoun, Ras Al Khaimah RAK RERA, and every
 -- Saudi city: REGA advertising licence) need the permit number to go live.
+-- UK listings need their material information to go live (NTSELAT guidance on
+-- the CPRs 2008 / DMCC Act 2024): council tax band and EPC rating always,
+-- tenure for sales (and lease years left for leaseholds), deposit for lettings.
 CREATE OR REPLACE FUNCTION property_market_rules() RETURNS trigger AS $$
 DECLARE
   v_country "Country";
@@ -123,7 +130,7 @@ BEGIN
     FROM "Location" l WHERE l.id = NEW."locationId";
   SELECT a."licenseType" INTO v_license FROM "Agent" a WHERE a.id = NEW."agentId";
 
-  IF v_country IS DISTINCT FROM (CASE v_license WHEN 'UAE_BROKER' THEN 'AE' WHEN 'SA_BROKER' THEN 'SA' WHEN 'TH_AGENT' THEN 'TH' ELSE 'PH' END)::"Country" THEN
+  IF v_country IS DISTINCT FROM (CASE v_license WHEN 'UAE_BROKER' THEN 'AE' WHEN 'SA_BROKER' THEN 'SA' WHEN 'TH_AGENT' THEN 'TH' WHEN 'UK_AGENT' THEN 'GB' ELSE 'PH' END)::"Country" THEN
     RAISE EXCEPTION 'Listing %: a % listing needs an agent licensed in that country', NEW.slug, v_country
       USING ERRCODE = 'check_violation';
   END IF;
@@ -131,13 +138,32 @@ BEGIN
     RAISE EXCEPTION 'Listing %: listings here need a % number before they go live', NEW.slug, v_permit
       USING ERRCODE = 'check_violation';
   END IF;
+  IF v_country = 'GB' AND NEW.status IN ('ACTIVE', 'PENDING_REVIEW') THEN
+    IF NEW."councilTaxBand" IS NULL OR NEW."epcRating" IS NULL THEN
+      RAISE EXCEPTION 'Listing %: UK listings need the council tax band and EPC rating before they go live', NEW.slug
+        USING ERRCODE = 'check_violation';
+    END IF;
+    IF NEW."listingType" <> 'RENT' AND NEW.tenure IS NULL THEN
+      RAISE EXCEPTION 'Listing %: UK sales need the tenure before they go live', NEW.slug
+        USING ERRCODE = 'check_violation';
+    END IF;
+    IF NEW."listingType" <> 'RENT' AND NEW.tenure = 'LEASEHOLD' AND NEW."leaseYearsRemaining" IS NULL THEN
+      RAISE EXCEPTION 'Listing %: leasehold sales need the years left on the lease before they go live', NEW.slug
+        USING ERRCODE = 'check_violation';
+    END IF;
+    IF NEW."listingType" = 'RENT' AND NEW."depositAmount" IS NULL THEN
+      RAISE EXCEPTION 'Listing %: UK lettings need the deposit before they go live', NEW.slug
+        USING ERRCODE = 'check_violation';
+    END IF;
+  END IF;
   RETURN NEW;
 END;
 $$ LANGUAGE plpgsql SET search_path = public, extensions;
 
 DROP TRIGGER IF EXISTS trg_property_market_rules ON "Property";
 CREATE TRIGGER trg_property_market_rules
-  BEFORE INSERT OR UPDATE OF "locationId", "agentId", status, "adPermitNumber" ON "Property"
+  BEFORE INSERT OR UPDATE OF "locationId", "agentId", status, "adPermitNumber", "listingType",
+    tenure, "leaseYearsRemaining", "councilTaxBand", "epcRating", "depositAmount" ON "Property"
   FOR EACH ROW EXECUTE FUNCTION property_market_rules();
 
 -- Audit log is append-only: block updates and deletes at the database level

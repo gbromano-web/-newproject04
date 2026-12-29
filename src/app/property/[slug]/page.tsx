@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import {
-  Bath, BedDouble, Building2, Car, Check, ChevronRight, CircleDollarSign, FileText, Globe2, GraduationCap, Hospital,
-  LandPlot, Landmark, MapPin, Mountain, Plane, Ruler, ShoppingBag, Sofa, TrainFront, Trees, Waves,
-} from "lucide-react";
+import { Bath, BedDouble, Building2, Car, Check, ChevronRight, CircleDollarSign, FileText, Globe2, GraduationCap, Hospital, LandPlot, Landmark, MapPin, Mountain, Plane, Ruler, ShoppingBag, Sofa, TrainFront, Trees, Waves, Leaf } from "lucide-react";
+import { councilTaxLabel, epcLabel, TENURE_LABEL } from "@/lib/uk/material";
 import { AmortizationCalculator } from "@/components/ph/amortization-calculator";
 import { ContactCard } from "@/components/ph/contact-card";
 import { ConvertedPrice } from "@/components/ph/currency";
@@ -13,6 +11,7 @@ import { PhMap } from "@/components/ph/ph-map";
 import { PropertyGallery } from "@/components/ph/property-gallery";
 import { UaeMortgageCalculator } from "@/components/uae/mortgage-calculator";
 import { SaMortgageCalculator } from "@/components/saudi/mortgage-calculator";
+import { UkMortgageCalculator } from "@/components/uk/mortgage-calculator";
 import { ThMortgageCalculator } from "@/components/thailand/mortgage-calculator";
 import { currencyOf, formatArea, formatBedrooms, formatListingPrice, formatMoney, formatPricePerArea, formatTurnover } from "@/lib/ph/format";
 import { LISTINGS, TITLE_TYPE_LABEL, agentOf, publicAgent, withoutContact, type NearbyPlace, type PhListing } from "@/lib/ph/listings";
@@ -93,6 +92,8 @@ export default async function PropertyPage(props: PageProps<"/property/[slug]">)
   const ae = m.code === "AE";
   const sa = m.code === "SA";
   const th = m.code === "TH";
+  const uk = m.code === "GB";
+  const gbp = (n: number) => `£${n.toLocaleString("en-GB", { maximumFractionDigits: 2 })}`;
   const gulf = ae || sa;
   const currency = currencyOf(l);
   const area = l.propertyType === "LOT_ONLY" || l.propertyType === "AGRICULTURAL" ? l.lotAreaSqm : l.floorAreaSqm ?? l.lotAreaSqm;
@@ -105,10 +106,18 @@ export default async function PropertyPage(props: PageProps<"/property/[slug]">)
     l.bedrooms !== undefined && { icon: BedDouble, label: "Bedrooms", value: formatBedrooms(l.bedrooms) },
     l.bathrooms !== undefined && { icon: Bath, label: "Bathrooms", value: String(l.bathrooms) },
     l.floorAreaSqm && { icon: Ruler, label: gulf ? "Built-up area" : "Floor area", value: formatArea(l.floorAreaSqm, l.country) },
-    l.lotAreaSqm && { icon: LandPlot, label: gulf ? "Plot area" : th ? "Land area" : "Lot area", value: formatArea(l.lotAreaSqm, l.country) },
+    l.lotAreaSqm && { icon: LandPlot, label: gulf || uk ? "Plot area" : th ? "Land area" : "Lot area", value: formatArea(l.lotAreaSqm, l.country) },
     l.parking !== undefined && { icon: Car, label: "Parking", value: l.parking === 0 ? "None" : `${l.parking} slot${l.parking > 1 ? "s" : ""}` },
     l.furnishing && { icon: Sofa, label: "Furnishing", value: l.furnishing },
     forSale && area && { icon: CircleDollarSign, label: `Price per ${m.areaUnit}`, value: formatPricePerArea(l.price, area, l.country) },
+    // UK material information (required on every UK listing)
+    uk && l.uk?.councilTaxBand && { icon: Landmark, label: "Council tax", value: councilTaxLabel(l.uk.councilTaxBand) },
+    uk && l.uk?.epcRating && { icon: Leaf, label: "EPC rating", value: epcLabel(l.uk.epcRating) },
+    uk && forSale && l.uk?.tenure && { icon: FileText, label: "Tenure", value: TENURE_LABEL[l.uk.tenure] ?? l.uk.tenure },
+    uk && forSale && l.uk?.leaseYears !== undefined && { icon: FileText, label: "Lease left", value: `${l.uk.leaseYears} years` },
+    uk && forSale && l.uk?.serviceCharge !== undefined && { icon: CircleDollarSign, label: "Service charge", value: `${gbp(l.uk.serviceCharge)} a year` },
+    uk && forSale && l.uk?.groundRent !== undefined && { icon: CircleDollarSign, label: "Ground rent", value: `${gbp(l.uk.groundRent)} a year` },
+    uk && !forSale && l.uk?.deposit !== undefined && { icon: CircleDollarSign, label: "Deposit", value: gbp(l.uk.deposit) },
     ae && l.listingType === "RENT" && l.rentCheques && { icon: CircleDollarSign, label: "Payment", value: l.rentCheques === 1 ? "1 cheque" : `${l.rentCheques} cheques` },
   ].filter(Boolean) as { icon: React.ComponentType<{ className?: string }>; label: string; value: string }[];
 
@@ -118,7 +127,7 @@ export default async function PropertyPage(props: PageProps<"/property/[slug]">)
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd(l)).replace(/</g, "\\u003c") }} />
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1 py-5 text-sm text-ink-soft">
-          <Link href={m.home} className="hover:text-sea-900">{ae ? "UAE" : sa ? "Saudi Arabia" : th ? "Thailand" : "Home"}</Link>
+          <Link href={m.home} className="hover:text-sea-900">{ae ? "UAE" : sa ? "Saudi Arabia" : th ? "Thailand" : uk ? "UK" : "Home"}</Link>
           <ChevronRight className="size-3.5" />
           <Link href={`${m.search}?type=${typePath}`} className="hover:text-sea-900">{m.listingTypeLabel[l.listingType]}</Link>
           <ChevronRight className="size-3.5" />
@@ -138,9 +147,9 @@ export default async function PropertyPage(props: PageProps<"/property/[slug]">)
             <header>
               <div className="flex flex-wrap gap-2">
                 <span className="rounded-full bg-mist px-3 py-1 text-xs font-semibold text-sea-900">{m.listingTypeLabel[l.listingType]}</span>
-                {l.listingType === "PRE_SELLING" && <span className="rounded-full bg-sea-900 px-3 py-1 text-xs font-semibold text-white">{gulf || th ? "Handover" : "Turnover"} {formatTurnover(l.turnoverQuarter, l.turnoverYear)}</span>}
+                {l.listingType === "PRE_SELLING" && <span className="rounded-full bg-sea-900 px-3 py-1 text-xs font-semibold text-white">{gulf || th || uk ? "Handover" : "Turnover"} {formatTurnover(l.turnoverQuarter, l.turnoverYear)}</span>}
                 {l.listingType === "FORECLOSED" && <span className="rounded-full bg-coral-600 px-3 py-1 text-xs font-semibold text-white">Foreclosed by {l.foreclosingInstitution}</span>}
-                {l.foreignBuyerEligible && forSale && <span className="flex items-center gap-1 rounded-full bg-lagoon-50 px-3 py-1 text-xs font-semibold text-lagoon-700"><Globe2 className="size-3.5" /> {m.ownershipBadge}</span>}
+                {l.foreignBuyerEligible && forSale && m.ownershipBadge && <span className="flex items-center gap-1 rounded-full bg-lagoon-50 px-3 py-1 text-xs font-semibold text-lagoon-700"><Globe2 className="size-3.5" /> {m.ownershipBadge}</span>}
               </div>
               <h1 className="mt-4 text-3xl font-bold leading-tight text-sea-950 sm:text-[40px]">{l.title}</h1>
               <p className="mt-2 flex items-center gap-1.5 text-ink-soft"><MapPin className="size-4" />{l.locationLabel.endsWith(l.province) ? l.locationLabel : `${l.locationLabel}, ${l.province}`}</p>
@@ -233,7 +242,7 @@ export default async function PropertyPage(props: PageProps<"/property/[slug]">)
               {l.nearby.length > 0 && <p className="mt-3 text-xs text-ink-soft">Distances are approximate, in a straight line.</p>}
             </section>
 
-            {forSale && (ae ? <UaeMortgageCalculator price={l.price} emirate={l.province} offPlan={l.listingType === "PRE_SELLING"} /> : sa ? <SaMortgageCalculator price={l.price} city={l.province} /> : th ? <ThMortgageCalculator price={l.price} /> : <AmortizationCalculator price={l.price} />)}
+            {forSale && (ae ? <UaeMortgageCalculator price={l.price} emirate={l.province} offPlan={l.listingType === "PRE_SELLING"} /> : sa ? <SaMortgageCalculator price={l.price} city={l.province} /> : th ? <ThMortgageCalculator price={l.price} /> : uk ? <UkMortgageCalculator price={l.price} city={l.province} /> : <AmortizationCalculator price={l.price} />)}
 
             <section className="rounded-3xl bg-mist p-6 sm:p-8">
               <h2 className="flex items-center gap-2 text-lg font-bold text-sea-950"><FileText className="size-5" /> Listing details</h2>
