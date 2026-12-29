@@ -39,8 +39,8 @@ export function SignUpForm({ token }: { token: string }) {
 
       <fieldset>
         <legend className={label}>Where do you work?</legend>
-        <div className={`mt-1.5 grid gap-2 ${LIVE_COUNTRIES.length > 3 ? "grid-cols-2 sm:grid-cols-4" : LIVE_COUNTRIES.length > 2 ? "grid-cols-3" : "grid-cols-2"}`}>
-          {LIVE_COUNTRIES.map((code) => [code, code === "AE" ? "UAE" : MARKETS[code].name] as const).map(([code, name]) => (
+        <div className={`mt-1.5 grid gap-2 ${LIVE_COUNTRIES.length > 4 ? "grid-cols-3 sm:grid-cols-5" : LIVE_COUNTRIES.length > 3 ? "grid-cols-2 sm:grid-cols-4" : LIVE_COUNTRIES.length > 2 ? "grid-cols-3" : "grid-cols-2"}`}>
+          {LIVE_COUNTRIES.map((code) => [code, code === "AE" ? "UAE" : code === "GB" ? "UK" : MARKETS[code].name] as const).map(([code, name]) => (
             <label key={code} className={`flex cursor-pointer items-center justify-center rounded-xl border px-3 py-2.5 text-sm font-semibold ${country === code ? "border-sea-900 bg-sea-50 text-sea-950" : "border-line text-ink-soft"}`}>
               <input type="radio" name="country" value={code} checked={country === code} onChange={() => setCountry(code)} className="sr-only" />
               {name}
@@ -89,6 +89,25 @@ export function SignUpForm({ token }: { token: string }) {
               </label>
             </>
           )}
+        </>
+      ) : country === "GB" ? (
+        <>
+          <label className={label}>
+            Redress scheme
+            <select className={input} name="redress" defaultValue={v.redress || "TPO"}>
+              <option value="TPO">The Property Ombudsman (TPO)</option>
+              <option value="PRS">Property Redress Scheme</option>
+            </select>
+          </label>
+          <label className={label}>
+            Membership number
+            <input className={input} name="redressNo" maxLength={20} defaultValue={v.redressNo} />
+            <span className={hint}>Every UK estate agent, and every letting agent in England and Wales, must belong to one of these schemes. We check your membership on the scheme&apos;s register before your listings go live.</span>
+          </label>
+          <label className={label}>
+            Scottish Letting Agent Register number <span className="font-normal text-ink-soft">(Scottish letting agents only)</span>
+            <input className={input} name="larn" maxLength={12} placeholder="LARN1234567" defaultValue={v.larn} />
+          </label>
         </>
       ) : country === "TH" ? (
         <>

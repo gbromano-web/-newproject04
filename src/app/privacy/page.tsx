@@ -41,15 +41,15 @@ const sections: [string, React.ReactNode][] = [
     </>,
   ],
   [
-    SA_FAL_LICENCE ? "Data stored outside the Philippines, the UAE, Thailand and Saudi Arabia" : "Data stored outside the Philippines, the UAE and Thailand",
+    SA_FAL_LICENCE ? "Data stored outside the countries we serve" : "Data stored outside the Philippines, the UAE, Thailand and the UK",
     <>
-      Our database is in the European Union (Ireland), and our hosting and payment providers may process data in the United States and other countries. Each provider is bound by a contract to protect it to a standard at least equal to the Data Privacy Act, the UAE Personal Data Protection Law and Thailand&apos;s Personal Data Protection Act{SA_FAL_LICENCE && ", and to the safeguards the Saudi Personal Data Protection Law requires for transfers abroad"}, and to use it only to provide its service to us. You can ask us for details of these safeguards at <ContactEmail />.
+      Our database is in the European Union (Ireland), and our hosting and payment providers may process data in the United States and other countries. Each provider is bound by a contract to protect it to a standard at least equal to the Data Privacy Act, the UAE Personal Data Protection Law and Thailand&apos;s Personal Data Protection Act, and to the UK GDPR&apos;s safeguards for data sent outside the UK (the UK recognises the European Union as adequate; for the United States we rely on the UK Extension to the EU-US Data Privacy Framework or the UK&apos;s International Data Transfer Addendum){SA_FAL_LICENCE && ", and to the safeguards the Saudi Personal Data Protection Law requires for transfers abroad"}, and to use it only to provide its service to us. You can ask us for details of these safeguards at <ContactEmail />.
     </>,
   ],
   [
     "How long we keep it",
     <>
-      Inquiry details are kept for {RETENTION_MONTHS} months, then your name, contact details and message are erased automatically. We keep only anonymous counts (for example, how many inquiries a listing received). Agents&apos; billing records and invoices are kept for as long as {SA_FAL_LICENCE ? "Saudi, UAE, Thai" : "UAE, Thai"} and Philippine tax law requires.
+      Inquiry details are kept for {RETENTION_MONTHS} months, then your name, contact details and message are erased automatically. We keep only anonymous counts (for example, how many inquiries a listing received). Agents&apos; billing records and invoices are kept for as long as {SA_FAL_LICENCE ? "Saudi, UAE, Thai, UK" : "UAE, Thai, UK"} and Philippine tax law requires.
     </>,
   ],
   [
@@ -62,6 +62,9 @@ const sections: [string, React.ReactNode][] = [
       <br />
       <br />
       If you use the site in Thailand, you have similar rights under the Personal Data Protection Act B.E. 2562 (2019), including to access, correct, delete or move your data and to object to its use. Contact us the same way; if you are not satisfied, you may complain to the Personal Data Protection Committee (PDPC).
+      <br />
+      <br />
+      If you use the site in the United Kingdom, the UK GDPR and the Data Protection Act 2018 give you the right to be informed, to access your data, to have it corrected or erased, to restrict or object to its use, and to move it. We use your inquiry to pass it to the agent you contacted (to take the steps you asked for) and for our legitimate interest in running and protecting the site. Contact us the same way; you may also complain to the Information Commissioner&apos;s Office (ICO) at ico.org.uk.
       {SA_FAL_LICENCE && (
         <>
           <br />
@@ -74,5 +77,5 @@ const sections: [string, React.ReactNode][] = [
 ];
 
 export default function PrivacyPage() {
-  return <LegalPage title="Privacy notice" intro="How we handle your personal data when you use Go Search Property." updated="28 December 2026" sections={sections} />;
+  return <LegalPage title="Privacy notice" intro="How we handle your personal data when you use Go Search Property." updated="29 December 2026" sections={sections} />;
 }

@@ -2,6 +2,7 @@ import "server-only";
 import { effectivePlan, liveListingCount } from "./billing";
 import { randomBytes } from "node:crypto";
 import { MARKETS, type CountryCode } from "@/lib/markets";
+import { COUNCIL_TAX_BANDS, EPC_RATINGS, TENURES, TENURE_LABEL } from "@/lib/uk/material";
 import { crmEnabled } from "./crm/connection";
 import { db } from "./db";
 import { photoFrom } from "./listings-repo";
@@ -27,9 +28,11 @@ export type AgentStatus = (typeof AGENT_STATUSES)[number];
 
 export const MAX_PHOTOS = 30;
 const SQFT_PER_SQM = 10.7639;
-const MONEY_WORD: Record<CountryCode, string> = { PH: "pesos", AE: "dirhams", SA: "riyals", TH: "baht" };
+export { TENURES, TENURE_LABEL, COUNCIL_TAX_BANDS, EPC_RATINGS };
 
-export const countryOfLicence = (licenseType: string): CountryCode => (licenseType === "UAE_BROKER" ? "AE" : licenseType === "SA_BROKER" ? "SA" : licenseType === "TH_AGENT" ? "TH" : "PH");
+const MONEY_WORD: Record<CountryCode, string> = { PH: "pesos", AE: "dirhams", SA: "riyals", TH: "baht", GB: "pounds" };
+
+export const countryOfLicence = (licenseType: string): CountryCode => (licenseType === "UAE_BROKER" ? "AE" : licenseType === "SA_BROKER" ? "SA" : licenseType === "TH_AGENT" ? "TH" : licenseType === "UK_AGENT" ? "GB" : "PH");
 
 export type ListingValues = {
   title: string;
@@ -53,12 +56,21 @@ export type ListingValues = {
   turnoverYear: string;
   foreclosingInstitution: string;
   adPermitNumber: string;
+  // UK material information
+  tenure: string;
+  leaseYears: string;
+  serviceCharge: string;
+  groundRent: string;
+  councilTaxBand: string;
+  epcRating: string;
+  deposit: string;
 };
 
 export const EMPTY_VALUES: ListingValues = {
   title: "", description: "", listingType: "SALE", propertyType: "CONDOMINIUM", price: "", rentPeriod: "", rentCheques: "",
   locationId: "", addressLine: "", bedrooms: "", bathrooms: "", parkingSlots: "", floorArea: "", lotArea: "", furnishing: "",
   titleType: "", foreignOwnershipEligible: false, turnoverQuarter: "", turnoverYear: "", foreclosingInstitution: "", adPermitNumber: "",
+  tenure: "", leaseYears: "", serviceCharge: "", groundRent: "", councilTaxBand: "", epcRating: "", deposit: "",
 };
 
 /** The checked values, ready for the database (areas in sqm). */
@@ -84,6 +96,13 @@ export type CleanListing = {
   turnoverYear: number | null;
   foreclosingInstitution: string | null;
   adPermitNumber: string | null;
+  tenure: string | null;
+  leaseYearsRemaining: number | null;
+  serviceChargeYearly: number | null;
+  groundRentYearly: number | null;
+  councilTaxBand: string | null;
+  epcRating: string | null;
+  depositAmount: number | null;
 };
 
 export type FieldError = { field: keyof ListingValues; error: string };
@@ -115,6 +134,13 @@ export function readValues(f: FormData): ListingValues {
     turnoverYear: text(f, "turnoverYear", 4),
     foreclosingInstitution: text(f, "foreclosingInstitution", 120),
     adPermitNumber: text(f, "adPermitNumber", 40),
+    tenure: text(f, "tenure", 20),
+    leaseYears: text(f, "leaseYears", 3),
+    serviceCharge: text(f, "serviceCharge", 15),
+    groundRent: text(f, "groundRent", 15),
+    councilTaxBand: text(f, "councilTaxBand", 6),
+    epcRating: text(f, "epcRating", 6),
+    deposit: text(f, "deposit", 15),
   };
 }
 
@@ -129,13 +155,13 @@ const area = (s: string, country: CountryCode) => {
   if (s === "") return null;
   const n = amount(s);
   if (!Number.isFinite(n) || n <= 0 || n > 10_000_000) return NaN;
-  return Math.round((country === "AE" ? n / SQFT_PER_SQM : n) * 100) / 100;
+  return Math.round((MARKETS[country].areaUnit === "sqft" ? n / SQFT_PER_SQM : n) * 100) / 100;
 };
 const oneOf = <T extends string>(list: readonly T[], v: string): T | null => ((list as readonly string[]).includes(v) ? (v as T) : null);
 
 /** Checks the form for one country. Returns the clean listing or the first problem (with its field). */
 export function validate(v: ListingValues, country: CountryCode): { ok: CleanListing } | FieldError {
-  const unit = country === "AE" ? "sqft" : "sqm";
+  const unit = MARKETS[country].areaUnit;
   if (v.title.length < 10) return { field: "title", error: "Give the listing a title of at least 10 characters." };
   if (v.title.length > 120) return { field: "title", error: "Keep the title to 120 characters." };
   if (/<|>/.test(v.title)) return { field: "title", error: "The title can't contain < or >." };
@@ -202,8 +228,41 @@ export function validate(v: ListingValues, country: CountryCode): { ok: CleanLis
   if (country === "SA" && adPermitNumber && !/^\d{6,14}$/.test(adPermitNumber)) return { field: "adPermitNumber", error: "Enter the REGA advertising licence number (digits only)." };
   if (adPermitNumber && !/^[A-Za-z0-9-]{4,40}$/.test(adPermitNumber)) return { field: "adPermitNumber", error: "Enter the permit number as shown on the permit (letters, digits and dashes)." };
 
+  // UK material information (NTSELAT guidance): council tax and EPC always,
+  // tenure (and lease length) for sales, deposit for lettings
+  let uk = { tenure: null as string | null, leaseYearsRemaining: null as number | null, serviceChargeYearly: null as number | null,
+    groundRentYearly: null as number | null, councilTaxBand: null as string | null, epcRating: null as string | null, depositAmount: null as number | null };
+  if (country === "GB") {
+    const band = oneOf(COUNCIL_TAX_BANDS, v.councilTaxBand);
+    if (!band) return { field: "councilTaxBand", error: "Choose the council tax band (or rates in Northern Ireland). UK listings must show it." };
+    const epc = oneOf(EPC_RATINGS, v.epcRating);
+    if (!epc) return { field: "epcRating", error: "Choose the EPC rating. UK listings must show it." };
+    uk = { ...uk, councilTaxBand: band, epcRating: epc };
+    if (listingType === "RENT") {
+      const deposit = amount(v.deposit);
+      if (!Number.isFinite(deposit)) return { field: "deposit", error: "Enter the tenancy deposit in pounds. UK lettings must show it." };
+      uk.depositAmount = deposit;
+    } else {
+      const tenure = oneOf(TENURES, v.tenure);
+      if (!tenure) return { field: "tenure", error: "Choose the tenure. UK sales must show it." };
+      uk.tenure = tenure;
+      if (tenure === "LEASEHOLD" || tenure === "SHARE_OF_FREEHOLD") {
+        const years = whole(v.leaseYears, 0, 999);
+        if (tenure === "LEASEHOLD" && years === null) return { field: "leaseYears", error: "Enter the years left on the lease." };
+        if (Number.isNaN(years)) return { field: "leaseYears", error: "Years left on the lease: a whole number up to 999." };
+        uk.leaseYearsRemaining = years;
+        const sc = v.serviceCharge ? amount(v.serviceCharge) : null;
+        if (sc !== null && !Number.isFinite(sc)) return { field: "serviceCharge", error: "Enter the yearly service charge in pounds, digits only." };
+        const gr = v.groundRent ? amount(v.groundRent) : null;
+        if (gr !== null && !Number.isFinite(gr)) return { field: "groundRent", error: "Enter the yearly ground rent in pounds, digits only." };
+        uk = { ...uk, serviceChargeYearly: sc, groundRentYearly: gr };
+      }
+    }
+  }
+
   return {
     ok: {
+      ...uk,
       title: v.title,
       description: v.description,
       listingType,
@@ -221,8 +280,9 @@ export function validate(v: ListingValues, country: CountryCode): { ok: CleanLis
       furnishing: lotOnly ? null : furnishing,
       titleType,
       // Philippine and Thai foreign ownership applies to condos only (40% / 49% quotas); in the UAE and Saudi Arabia the agent
-      // declares the zone (freehold area, or zone approved for non-Saudi ownership). Never for rentals.
-      foreignOwnershipEligible: v.foreignOwnershipEligible && (country === "AE" || country === "SA" || propertyType === "CONDOMINIUM") && listingType !== "RENT",
+      // declares the zone (freehold area, or zone approved for non-Saudi ownership). Never for rentals, and not
+      // in the UK, where anyone may buy anything.
+      foreignOwnershipEligible: country !== "GB" && v.foreignOwnershipEligible && (country === "AE" || country === "SA" || propertyType === "CONDOMINIUM") && listingType !== "RENT",
       turnoverQuarter,
       turnoverYear,
       foreclosingInstitution,
@@ -265,7 +325,7 @@ export type EditableListing = {
 
 const str = (n: unknown) => (n === null || n === undefined ? "" : String(n));
 const areaOut = (sqm: unknown, country: CountryCode) =>
-  sqm === null || sqm === undefined ? "" : country === "AE" ? String(Math.round(Number(sqm) * SQFT_PER_SQM)) : String(Number(sqm));
+  sqm === null || sqm === undefined ? "" : MARKETS[country].areaUnit === "sqft" ? String(Math.round(Number(sqm) * SQFT_PER_SQM)) : String(Number(sqm));
 
 /** One of the agent's own listings, as form values. Undefined if it isn't theirs. */
 export async function ownListing(agentId: string, id: string, country: CountryCode): Promise<EditableListing | undefined> {
@@ -311,6 +371,13 @@ export async function ownListing(agentId: string, id: string, country: CountryCo
       turnoverYear: str(r.turnoverYear),
       foreclosingInstitution: str(r.foreclosingInstitution),
       adPermitNumber: str(r.adPermitNumber),
+      tenure: str(r.tenure),
+      leaseYears: str(r.leaseYearsRemaining),
+      serviceCharge: r.serviceChargeYearly == null ? "" : String(Number(r.serviceChargeYearly)),
+      groundRent: r.groundRentYearly == null ? "" : String(Number(r.groundRentYearly)),
+      councilTaxBand: str(r.councilTaxBand),
+      epcRating: str(r.epcRating),
+      deposit: r.depositAmount == null ? "" : String(Number(r.depositAmount)),
     },
   };
 }
@@ -356,6 +423,11 @@ function explain(e: unknown, country: CountryCode): never {
     if (c === "property_price_positive") throw new ListingError("price", "Enter a price above zero.");
     const m = err.message ?? "";
     if (m.includes("licensed in that country")) throw new ListingError("locationId", `Your licence is for ${country === "AE" ? "the UAE" : MARKETS[country].name === "Philippines" ? "the Philippines" : MARKETS[country].name}: choose a place there.`);
+    if (m.includes("council tax band and EPC")) throw new ListingError("councilTaxBand", "UK listings need the council tax band and EPC rating before they go live. Add them, or save as a draft.");
+    if (m.includes("UK sales need the tenure")) throw new ListingError("tenure", "UK sales need the tenure before they go live.");
+    if (m.includes("years left on the lease")) throw new ListingError("leaseYears", "Leasehold sales need the years left on the lease before they go live.");
+    if (m.includes("UK lettings need the deposit")) throw new ListingError("deposit", "UK lettings need the deposit before they go live.");
+    if (c === "property_uk_values") throw new ListingError("councilTaxBand", "Check the council tax band, EPC rating, tenure and amounts.");
     const permit = m.match(/need a (.+?) number before they go live/);
     if (permit) throw new ListingError("adPermitNumber", `Listings here need a ${permit[1]} number before they go live. Add it, or save as a draft.`);
   }
@@ -382,12 +454,15 @@ export async function createListing(a: Actor, l: CleanListing, crm?: { connectio
         `INSERT INTO "Property" (id, reference, slug, title, description, "listingType", "propertyType", status, price, "rentPeriod",
            "rentCheques", "adPermitNumber", "floorAreaSqm", "lotAreaSqm", bedrooms, bathrooms, "parkingSlots", furnishing, "titleType",
            "foreignOwnershipEligible", "locationId", "addressLine", "showExactPin", lat, lng, "turnoverQuarter", "turnoverYear",
-           "foreclosingInstitution", "agentId", "updatedAt"${crm ? `, "crmConnectionId", "crmListingId"` : ""})
+           "foreclosingInstitution", "agentId", tenure, "leaseYearsRemaining", "serviceChargeYearly", "groundRentYearly",
+           "councilTaxBand", "epcRating", "depositAmount", "updatedAt"${crm ? `, "crmConnectionId", "crmListingId"` : ""})
          VALUES ($1, $2, $3, $4, $5, $6::"ListingType", $7::"PropertyType", 'DRAFT', $8, $9::"RentPeriod", $10, $11, $12, $13, $14, $15, $16,
-           $17::"Furnishing", $18::"TitleType", $19, $20, $21, false, $22, $23, $24, $25, $26, $27, now()${crm ? ", $28, $29" : ""})`,
+           $17::"Furnishing", $18::"TitleType", $19, $20, $21, false, $22, $23, $24, $25, $26, $27,
+           $28, $29, $30, $31, $32, $33, $34, now()${crm ? ", $35, $36" : ""})`,
         [id, reference, slug, l.title, l.description, l.listingType, l.propertyType, l.price, l.rentPeriod, l.rentCheques, l.adPermitNumber,
           l.floorAreaSqm, l.lotAreaSqm, l.bedrooms, l.bathrooms, l.parkingSlots, l.furnishing, l.titleType, l.foreignOwnershipEligible,
           l.locationId, l.addressLine, loc.rows[0].lat, loc.rows[0].lng, l.turnoverQuarter, l.turnoverYear, l.foreclosingInstitution, a.agentId,
+          l.tenure, l.leaseYearsRemaining, l.serviceChargeYearly, l.groundRentYearly, l.councilTaxBand, l.epcRating, l.depositAmount,
           ...(crm ? [crm.connectionId, crm.listingId] : [])],
       );
       await audit(a, "listing.created", id, null, { status: "DRAFT" });
@@ -427,11 +502,14 @@ export async function updateListing(a: Actor, id: string, l: CleanListing): Prom
          bedrooms = $13, bathrooms = $14, "parkingSlots" = $15, furnishing = $16::"Furnishing", "titleType" = $17::"TitleType",
          "foreignOwnershipEligible" = $18, "locationId" = $19, "addressLine" = $20,
          lat = CASE WHEN $21 THEN $22 ELSE lat END, lng = CASE WHEN $21 THEN $23 ELSE lng END,
-         "turnoverQuarter" = $24, "turnoverYear" = $25, "foreclosingInstitution" = $26, "updatedAt" = now()
+         "turnoverQuarter" = $24, "turnoverYear" = $25, "foreclosingInstitution" = $26,
+         tenure = $27, "leaseYearsRemaining" = $28, "serviceChargeYearly" = $29, "groundRentYearly" = $30,
+         "councilTaxBand" = $31, "epcRating" = $32, "depositAmount" = $33, "updatedAt" = now()
        WHERE id = $1 AND "agentId" = $2`,
       [id, a.agentId, l.title, l.description, l.listingType, l.propertyType, l.price, l.rentPeriod, l.rentCheques, l.adPermitNumber,
         l.floorAreaSqm, l.lotAreaSqm, l.bedrooms, l.bathrooms, l.parkingSlots, l.furnishing, l.titleType, l.foreignOwnershipEligible,
-        l.locationId, l.addressLine, moved, loc.rows[0].lat, loc.rows[0].lng, l.turnoverQuarter, l.turnoverYear, l.foreclosingInstitution],
+        l.locationId, l.addressLine, moved, loc.rows[0].lat, loc.rows[0].lng, l.turnoverQuarter, l.turnoverYear, l.foreclosingInstitution,
+        l.tenure, l.leaseYearsRemaining, l.serviceChargeYearly, l.groundRentYearly, l.councilTaxBand, l.epcRating, l.depositAmount],
     );
     if (Number(old.rows[0].price) !== l.price) {
       await client.query(

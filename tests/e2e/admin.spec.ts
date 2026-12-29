@@ -11,11 +11,12 @@ const SALES = "22222222-2222-4222-8222-222222222222";
 const UNCONFIRMED = "33333333-3333-4333-8333-333333333333";
 const SAUDI = "44444444-4444-4444-8444-444444444444";
 const THAI = "55555555-5555-4555-8555-555555555555";
+const BRIT = "66666666-6666-4666-8666-666666666666";
 
 const app = (a: Record<string, string>) => JSON.stringify({ application: { consentedAt: "2026-11-05T00:00:00Z", termsVersion: "2026-11-05", ...a } });
 
 const cleanUp = async () => {
-  const ids = [BROKER, SALES, UNCONFIRMED, SAUDI, THAI];
+  const ids = [BROKER, SALES, UNCONFIRMED, SAUDI, THAI, BRIT];
   await sql(`DELETE FROM "Agent" WHERE "userId" = ANY($1)`, [ids]);
   await sql(`DELETE FROM "User" WHERE id = ANY($1)`, [ids]);
   await sql(`DELETE FROM "ApplicationDecision" WHERE "userId" = ANY($1)`, [ids]);
@@ -59,6 +60,23 @@ test.describe("Admin: agent applications", () => {
     const [agent] = await sql<Record<string, unknown>>(
       `SELECT "licenseType"::text AS type, "thaiAssociationNumber" AS assoc, "thaiCompanyNumber" AS dbd, languages, "viberNumber" AS viber FROM "Agent" WHERE "userId" = $1`, [THAI]);
     expect(agent).toEqual({ type: "TH_AGENT", assoc: "TREBA 5678", dbd: null, languages: ["English", "Thai"], viber: null });
+  });
+
+  test("an admin approves a UK agent: redress scheme checked on its register, English", async ({ page }) => {
+    await sql(
+      `INSERT INTO auth.users (id, email, email_confirmed_at, created_at, raw_user_meta_data) VALUES ($1, 'tom.leeds@test.local', now(), now() - interval '2 hours', $2)`,
+      [BRIT, app({ country: "GB", fullName: "Tom Walker", mobile: "+447700900789", licenseType: "UK_AGENT", ukRedressScheme: "TPO", ukRedressNumber: "T09876" })],
+    );
+    await signIn(page, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+    await page.goto("/admin/agents");
+    const tom = card(page, "Tom Walker");
+    await expect(tom).toContainText("TPO T09876");
+    await expect(tom).toContainText("United Kingdom");
+    await tom.getByRole("button", { name: "Approve Tom Walker" }).click();
+    await expect(page.getByText("Tom Walker is approved. They can sign in and list now.")).toBeVisible();
+    const [agent] = await sql<Record<string, unknown>>(
+      `SELECT "licenseType"::text AS type, "ukRedressScheme" AS scheme, "ukRedressNumber" AS num, languages, "viberNumber" AS viber FROM "Agent" WHERE "userId" = $1`, [BRIT]);
+    expect(agent).toEqual({ type: "UK_AGENT", scheme: "TPO", num: "T09876", languages: ["English"], viber: null });
   });
 
   test("an admin approves a Saudi broker: FAL licence checked with REGA, Arabic and English, WhatsApp only", async ({ page }) => {

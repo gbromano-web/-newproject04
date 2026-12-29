@@ -1,6 +1,7 @@
 "use server";
 
 import { createHash } from "node:crypto";
+import { ukLicence } from "@/lib/uk/licence";
 import { BOT_BLOCKED, blockedAsBot } from "@/lib/server/bot-check";
 import { headers } from "next/headers";
 import { after } from "next/server";
@@ -17,7 +18,7 @@ import { applicationAlert } from "@/lib/server/notices";
 import type { AgentApplication } from "@/lib/server/agent-session";
 
 /** Values echoed back on an error so the form stays filled (never the password). */
-export type SignUpValues = Partial<Record<"fullName" | "email" | "country" | "licenseType" | "prc" | "dhsud" | "supervisor" | "emirate" | "brn" | "orn" | "fal" | "dbd" | "assoc" | "brokerage", string>>;
+export type SignUpValues = Partial<Record<"fullName" | "email" | "country" | "licenseType" | "prc" | "dhsud" | "supervisor" | "emirate" | "brn" | "orn" | "fal" | "dbd" | "assoc" | "redress" | "redressNo" | "larn" | "brokerage", string>>;
 export type SignUpState = { error?: string; field?: string; ok?: string; values?: SignUpValues };
 
 const EMAIL = /^[^\s@<>()]+@[^\s@<>()]+\.[^\s@<>()]{2,}$/;
@@ -28,8 +29,10 @@ const UAE_NUMBER = /^\d{3,10}$/;
 const FAL = /^\d{7,12}$/; // REGA FAL brokerage licence numbers
 const DBD = /^\d{13}$/; // Thai juristic person (company) registration number
 const ASSOC = /^[A-Za-z0-9][A-Za-z0-9 .\/-]{2,39}$/; // e.g. "TREBA 1234"
+const REDRESS_NO = /^[A-Za-z0-9][A-Za-z0-9\/-]{2,19}$/; // TPO or Property Redress membership number
+const LARN = /^LARN\d{7}$/i; // Scottish Letting Agent Register number
 const NAME = /^[\p{L}\p{M}][\p{L}\p{M} .'-]{1,99}$/u;
-const TERMS_VERSION = "2026-12-28"; // Thailand added
+const TERMS_VERSION = "2026-12-29"; // United Kingdom added
 const HOUR = 60 * 60_000;
 const MAX_FORM_AGE_MS = 2 * HOUR;
 const minSeconds = () => Number(process.env.SIGNUP_MIN_SECONDS ?? 3);
@@ -62,6 +65,9 @@ export async function signUp(_: SignUpState, form: FormData): Promise<SignUpStat
     fal: text(form, "fal", 20).replace(/\s+/g, ""),
     dbd: text(form, "dbd", 20).replace(/[\s-]+/g, ""),
     assoc: text(form, "assoc", 40),
+    redress: text(form, "redress", 3),
+    redressNo: text(form, "redressNo", 20).replace(/\s+/g, "").toUpperCase(),
+    larn: text(form, "larn", 20).replace(/\s+/g, "").toUpperCase(),
     brokerage: text(form, "brokerage", 120),
   };
   const fail = (error: string, field?: string): SignUpState => ({ error, field, values });
@@ -97,6 +103,15 @@ export async function signUp(_: SignUpState, form: FormData): Promise<SignUpStat
     } else {
       return fail("Choose broker or salesperson.", "licenseType");
     }
+  } else if (values.country === "GB") {
+    // UK agents have no licence: they must belong to an approved redress scheme
+    // (Scottish letting agents may give their Letting Agent Register number instead)
+    const scheme = values.redress === "TPO" || values.redress === "PRS" ? values.redress : "";
+    if (!values.redressNo && !values.larn) return fail("Enter your redress scheme membership number.", "redressNo");
+    if (values.redressNo && !scheme) return fail("Choose your redress scheme.", "redress");
+    if (values.redressNo && !REDRESS_NO.test(values.redressNo)) return fail("Enter the membership number as it appears on your scheme certificate.", "redressNo");
+    if (values.larn && !LARN.test(values.larn)) return fail("A Scottish Letting Agent Register number looks like LARN1234567.", "larn");
+    licence = { licenseType: "UK_AGENT", ukRedressScheme: values.redressNo && scheme ? scheme : undefined, ukRedressNumber: values.redressNo || undefined, ukLettingAgentNumber: values.larn || undefined };
   } else if (values.country === "TH") {
     // Thailand has no agent licence: an agent shows a registered company or association membership
     if (!values.dbd && !values.assoc) return fail("Enter your company registration number or your real estate association membership.", "dbd");
@@ -171,7 +186,9 @@ export async function signUp(_: SignUpState, form: FormData): Promise<SignUpStat
       .catch((e) => log("warn", "signup.audit_failed", { error: e instanceof Error ? e.message : String(e) }));
     const a = application;
     const licence =
-      a.licenseType === "TH_AGENT"
+      a.licenseType === "UK_AGENT"
+        ? ukLicence(a.ukRedressScheme, a.ukRedressNumber, a.ukLettingAgentNumber)
+        : a.licenseType === "TH_AGENT"
         ? thaiLicence(a.thaiCompanyNumber, a.thaiAssociationNumber)
         : a.licenseType === "SA_BROKER"
         ? `REGA FAL ${a.falLicenseNumber}`

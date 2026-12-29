@@ -104,7 +104,7 @@ export function FilterBar({ initial, resultCount }: { initial: SearchFilters; re
                 {steps.map((v) => <option key={v} value={v}>From {fmt(v, rent)}</option>)}
               </select>
             </fieldset>
-            <fieldset>
+            {m.ownershipFilter && <fieldset>
               <legend className="text-sm font-semibold text-ink">International buyers</legend>
               <label className="mt-3 flex cursor-pointer items-start gap-3 rounded-2xl p-4 ring-1 ring-line has-[:checked]:bg-lagoon-50 has-[:checked]:ring-lagoon-500">
                 <input type="checkbox" name="foreignEligible" value="1" defaultChecked={initial.foreignEligible} className="mt-0.5 size-4 accent-[var(--color-lagoon-600)]" />
@@ -113,7 +113,7 @@ export function FilterBar({ initial, resultCount }: { initial: SearchFilters; re
                   <span className="mt-1 block text-sm text-ink-soft">{m.ownershipFilter.body}</span>
                 </span>
               </label>
-            </fieldset>
+            </fieldset>}
           </div>
           <div className="flex items-center gap-3 border-t border-line px-6 py-4">
             <a href={withBase(m.search)} className="text-sm font-semibold text-ink-soft underline-offset-2 hover:text-sea-900 hover:underline">Clear all</a>

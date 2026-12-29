@@ -21,7 +21,7 @@ const HUMAN_PAUSE_MS = 2_100;
 const STRONG = "Sunny morning in Makati 7";
 
 type Details = {
-  country?: "PH" | "AE" | "SA" | "TH";
+  country?: "PH" | "AE" | "SA" | "TH" | "GB";
   fullName?: string;
   email?: string;
   mobileCode?: string;
@@ -39,13 +39,16 @@ type Details = {
   brokerage?: string;
   password?: string;
   confirm?: string;
+  redress?: string;
+  redressNo?: string;
+  larn?: string;
   terms?: boolean;
 };
 
 async function fillSignUp(page: Page, d: Details = {}) {
   const v = { country: "PH", fullName: "Jose Dela Cruz", email: "new.broker@test.local", mobile: "0917 123 4567", licenseType: "REAL_ESTATE_BROKER", prc: "0123456", password: STRONG, terms: true, ...d };
   const main = page.locator("main");
-  await main.locator("label", { hasText: v.country === "AE" ? "UAE" : v.country === "SA" ? "Saudi Arabia" : v.country === "TH" ? "Thailand" : "Philippines" }).click();
+  await main.locator("label", { hasText: v.country === "AE" ? "UAE" : v.country === "SA" ? "Saudi Arabia" : v.country === "TH" ? "Thailand" : v.country === "GB" ? "UK" : "Philippines" }).click();
   await main.locator("input[name=fullName]:visible").fill(v.fullName);
   await main.locator("input[name=email]:visible").fill(v.email);
   if (v.mobileCode) await main.getByLabel("Country code").selectOption(v.mobileCode);
@@ -59,6 +62,10 @@ async function fillSignUp(page: Page, d: Details = {}) {
     }
   } else if (v.country === "SA") {
     await main.locator("input[name=fal]:visible").fill(v.fal ?? "");
+  } else if (v.country === "GB") {
+    if (v.redress) await main.locator("select[name=redress]").selectOption(v.redress);
+    await main.locator("input[name=redressNo]:visible").fill(v.redressNo ?? "");
+    await main.locator("input[name=larn]:visible").fill(v.larn ?? "");
   } else if (v.country === "TH") {
     await main.locator("input[name=dbd]:visible").fill(v.dbd ?? "");
     await main.locator("input[name=assoc]:visible").fill(v.assoc ?? "");
@@ -109,7 +116,7 @@ test.describe("A. Sign-up", () => {
     const user = await authServer.user("new.broker@test.local");
     expect(user?.confirmed).toBe(false);
     expect(user?.user_metadata.application).toMatchObject({
-      country: "PH", fullName: "Jose Dela Cruz", mobile: "+639171234567", licenseType: "REAL_ESTATE_BROKER", prcLicenseNumber: "0123456", termsVersion: "2026-12-28",
+      country: "PH", fullName: "Jose Dela Cruz", mobile: "+639171234567", licenseType: "REAL_ESTATE_BROKER", prcLicenseNumber: "0123456", termsVersion: "2026-12-29",
     });
     // Signing in before confirming is refused with a helpful message
     await page.goto("/agent/sign-in");
@@ -165,6 +172,25 @@ test.describe("A. Sign-up", () => {
     await expect(alertText(page)).toHaveText("The company registration number has 13 digits.");
     expect(await authServer.user("nothing@test.local")).toBeFalsy();
     expect(await authServer.user("short@test.local")).toBeFalsy();
+  });
+
+  test("happy path, UK agent: redress scheme membership, +44 mobile", async ({ page }) => {
+    await signUp(page, { country: "GB", email: "london.agent@test.local", redress: "PRS", redressNo: "prs 012345", mobile: "07700 900456", brokerage: "Angel Lettings" });
+    await expect(statusText(page)).toHaveText(MESSAGES.signUpSent("london.agent@test.local"));
+    expect((await authServer.user("london.agent@test.local"))?.user_metadata.application).toMatchObject({
+      country: "GB", licenseType: "UK_AGENT", ukRedressScheme: "PRS", ukRedressNumber: "PRS012345", mobile: "+447700900456", brokerage: "Angel Lettings",
+    });
+    await confirmEmail(page, "london.agent@test.local");
+    await expect(page.locator("main")).toContainText("Property Redress PRS012345");
+  });
+
+  test("UK agent: a redress membership or a Scottish register number is required", async ({ page }) => {
+    await signUp(page, { country: "GB", email: "noscheme@test.local", mobile: "07700 900456" });
+    await expect(alertText(page)).toHaveText("Enter your redress scheme membership number.");
+    await signUp(page, { country: "GB", email: "badlarn@test.local", larn: "12345", mobile: "07700 900456" });
+    await expect(alertText(page)).toHaveText("A Scottish Letting Agent Register number looks like LARN1234567.");
+    expect(await authServer.user("noscheme@test.local")).toBeFalsy();
+    expect(await authServer.user("badlarn@test.local")).toBeFalsy();
   });
 
   test("Saudi broker: the FAL licence number is required, digits only", async ({ page }) => {

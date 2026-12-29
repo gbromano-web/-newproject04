@@ -48,7 +48,8 @@ INSERT INTO "User"(id, email, role, "updatedAt") VALUES
   ('u_unlinked', 'unlinked@test.local', 'BUYER', now()),
   ('u_uae', 'uae@test.local', 'AGENT', now()),
   ('u_saudi', 'saudi@test.local', 'AGENT', now()),
-  ('u_thai', 'thai@test.local', 'AGENT', now());
+  ('u_thai', 'thai@test.local', 'AGENT', now()),
+  ('u_uk', 'uk@test.local', 'AGENT', now());
 INSERT INTO "Agency"(id, name, slug, "updatedAt") VALUES ('ag_test', 'Test Realty', 'test-realty', now());
 INSERT INTO "Agent"(id, "userId", "agencyId", "licenseType", "prcLicenseNumber", "uaeRegulator", "uaeBrokerNumber", "uaeOfficeNumber", "displayName", mobile, verification, "updatedAt") VALUES
   ('a_agent', 'u_agent', 'ag_test', 'REAL_ESTATE_BROKER', '0099999', NULL, NULL, NULL, 'Maria Santos', '+639990000001', 'VERIFIED', now()),
@@ -59,6 +60,8 @@ INSERT INTO "Agent"(id, "userId", "licenseType", "falLicenseNumber", "displayNam
   ('a_saudi', 'u_saudi', 'SA_BROKER', '1100012345', 'Faisal Alharbi', '+966500000001', '966500000001', 'VERIFIED', now());
 INSERT INTO "Agent"(id, "userId", "licenseType", "thaiCompanyNumber", "thaiAssociationNumber", "displayName", mobile, "whatsappNumber", verification, "updatedAt") VALUES
   ('a_thai', 'u_thai', 'TH_AGENT', '0105561234567', 'TREBA 1234', 'Somchai Rattanakorn', '+66812345678', '66812345678', 'VERIFIED', now());
+INSERT INTO "Agent"(id, "userId", "licenseType", "ukRedressScheme", "ukRedressNumber", "displayName", mobile, languages, verification, "updatedAt") VALUES
+  ('a_uk', 'u_uk', 'UK_AGENT', 'TPO', 'T01234', 'Emma Clarke', '+447700900123', ARRAY['English'], 'VERIFIED', now());
 INSERT INTO "Lead"(id, "agentId", channel, name, email, message, "updatedAt") VALUES
   ('l_agent', 'a_agent', 'INQUIRY', 'Ana Reyes', 'ana@example.com', 'Is parking included?', now()),
   ('l_new', 'a_new', 'INQUIRY', 'Omar Haddad', 'omar@example.com', 'Is the unit vacant?', now());
@@ -91,6 +94,11 @@ INSERT INTO "Property"(id, reference, slug, title, description, "listingType", "
 SELECT 'p_th', 'GSP-TH1', 'test-thonglor-1br-condo', 'Test 1BR condo near BTS Thong Lo', 'High floor, city view, pool and gym, five minutes to the BTS.', 'SALE', 'CONDOMINIUM', 'ACTIVE', 6500000, 45, 1, 1,
   id, 13.7246, 100.5786, 'a_thai', now() - interval '4 day', true, now()
 FROM "Location" WHERE slug = 'thailand/bangkok/thong-lo';
+INSERT INTO "Property"(id, reference, slug, title, description, "listingType", "propertyType", status, price, "floorAreaSqm", bedrooms, bathrooms,
+  "locationId", lat, lng, "agentId", "publishedAt", tenure, "leaseYearsRemaining", "serviceChargeYearly", "groundRentYearly", "councilTaxBand", "epcRating", "updatedAt")
+SELECT 'p_uk', 'GSP-GB1', 'test-islington-2bed-flat', 'Test two-bedroom flat in Islington', 'Second-floor flat with a balcony, five minutes to Angel station.', 'SALE', 'CONDOMINIUM', 'ACTIVE', 650000, 70, 2, 1,
+  id, 51.5362, -0.1033, 'a_uk', now() - interval '5 day', 'LEASEHOLD', 118, 1800, 250, 'D', 'C', now()
+FROM "Location" WHERE slug = 'uk/london/islington';
 `);
 
 const server = new PGLiteSocketServer({ db, port: PORT, host: "127.0.0.1", maxConnections: 20 });

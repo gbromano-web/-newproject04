@@ -1,5 +1,6 @@
 import "server-only";
 import { connection } from "next/server";
+import { ukLicence } from "@/lib/uk/licence";
 import { thaiLicence } from "@/lib/thailand/licence";
 import { LISTINGS, agentOf, latestListings as sampleLatest, type PhAgent, type PhListing, type NearbyPlace } from "@/lib/ph/listings";
 import { SAMPLE_DATA } from "@/lib/ph/preview";
@@ -23,12 +24,14 @@ const MAX_RESULTS = 200;
 
 interface AgentJson {
   id: string; displayName: string; licenseType: PhAgent["licenseType"]; prc: string | null; dhsud: string | null;
-  uaeBroker: string | null; uaeRegulator: string | null; uaeOffice: string | null; fal?: string | null; thCompany?: string | null; thAssoc?: string | null;
+  uaeBroker: string | null; uaeRegulator: string | null; uaeOffice: string | null; fal?: string | null; thCompany?: string | null; thAssoc?: string | null; ukScheme?: string | null; ukRedress?: string | null; ukLarn?: string | null;
   verification: string; agency: string | null; mobile: string; viber: string | null; whatsapp: string | null;
   languages: string[] | null; reply: number | null;
 }
 interface Row {
   country: CountryCode; adPermitNumber: string | null; adPermitSystem: string | null; rentCheques: number | null;
+  tenure: string | null; leaseYearsRemaining: number | null; serviceChargeYearly: string | null; groundRentYearly: string | null;
+  councilTaxBand: string | null; epcRating: string | null; depositAmount: string | null;
   id: string; slug: string; title: string; description: string; listingType: PhListing["listingType"]; propertyType: PhListing["propertyType"];
   price: string; rentPeriod: PhListing["rentPeriod"] | null; floorAreaSqm: string | null; lotAreaSqm: string | null;
   bedrooms: number | null; bathrooms: number | null; parkingSlots: number | null; furnishing: string | null; titleType: string | null;
@@ -80,7 +83,9 @@ function toAgent(a: AgentJson): PhAgent {
     initials,
     licenseType: a.licenseType,
     license:
-      a.licenseType === "TH_AGENT"
+      a.licenseType === "UK_AGENT"
+        ? ukLicence(a.ukScheme, a.ukRedress, a.ukLarn)
+        : a.licenseType === "TH_AGENT"
         ? thaiLicence(a.thCompany, a.thAssoc)
         : a.licenseType === "SA_BROKER"
         ? `REGA FAL ${a.fal ?? ""}`.trim()
@@ -95,7 +100,7 @@ function toAgent(a: AgentJson): PhAgent {
     mobile,
     viber: a.viber || mobile,
     whatsapp: (a.whatsapp || mobile).replace(/\D/g, ""),
-    languages: a.languages?.length ? a.languages : a.licenseType === "UAE_BROKER" || a.licenseType === "SA_BROKER" ? ["English", "Arabic"] : a.licenseType === "TH_AGENT" ? ["English", "Thai"] : ["English", "Filipino"],
+    languages: a.languages?.length ? a.languages : a.licenseType === "UAE_BROKER" || a.licenseType === "SA_BROKER" ? ["English", "Arabic"] : a.licenseType === "TH_AGENT" ? ["English", "Thai"] : a.licenseType === "UK_AGENT" ? ["English"] : ["English", "Filipino"],
     replyTime: replyText(a.reply),
   };
 }
@@ -107,6 +112,10 @@ function toListing(r: Row): PhListing {
     adPermit: r.adPermitNumber ?? undefined,
     adPermitLabel: r.adPermitSystem ?? undefined,
     rentCheques: r.rentCheques ?? undefined,
+    uk: r.country === "GB" ? {
+      tenure: r.tenure ?? undefined, leaseYears: r.leaseYearsRemaining ?? undefined, serviceCharge: num(r.serviceChargeYearly),
+      groundRent: num(r.groundRentYearly), councilTaxBand: r.councilTaxBand ?? undefined, epcRating: r.epcRating ?? undefined, deposit: num(r.depositAmount),
+    } : undefined,
     slug: r.slug,
     title: r.title,
     description: r.description,
@@ -151,6 +160,7 @@ function toListing(r: Row): PhListing {
 
 const SELECT = `
 SELECT p.id, loc.country::text AS country, p."adPermitNumber", p."rentCheques",
+  p.tenure, p."leaseYearsRemaining", p."serviceChargeYearly", p."groundRentYearly", p."councilTaxBand", p."epcRating", p."depositAmount",
   (SELECT x."adPermitSystem" FROM "Location" x WHERE (x.id = loc.id OR x.id = ANY(loc."ancestorIds")) AND x."adPermitSystem" IS NOT NULL LIMIT 1) AS "adPermitSystem",
   p.slug, p.title, p.description, p."listingType", p."propertyType", p.price, p."rentPeriod",
   p."floorAreaSqm", p."lotAreaSqm", p.bedrooms, p.bathrooms, p."parkingSlots", p.furnishing, p."titleType",
@@ -162,7 +172,7 @@ SELECT p.id, loc.country::text AS country, p."adPermitNumber", p."rentCheques",
   COALESCE((SELECT x.name FROM "Location" x WHERE (x.id = loc.id OR x.id = ANY(loc."ancestorIds")) AND x.level IN ('CITY','MUNICIPALITY') LIMIT 1), loc.name) AS city,
   (SELECT x.name FROM "Location" x WHERE (x.id = loc.id OR x.id = ANY(loc."ancestorIds")) AND x.level = 'PROVINCE' LIMIT 1) AS province,
   json_build_object('id', a.id, 'displayName', a."displayName", 'licenseType', a."licenseType", 'prc', a."prcLicenseNumber",
-    'dhsud', a."dhsudAccreditationNumber", 'uaeBroker', a."uaeBrokerNumber", 'uaeRegulator', a."uaeRegulator", 'uaeOffice', a."uaeOfficeNumber", 'fal', a."falLicenseNumber", 'thCompany', a."thaiCompanyNumber", 'thAssoc', a."thaiAssociationNumber", 'verification', a.verification, 'agency', ag.name, 'mobile', a.mobile,
+    'dhsud', a."dhsudAccreditationNumber", 'uaeBroker', a."uaeBrokerNumber", 'uaeRegulator', a."uaeRegulator", 'uaeOffice', a."uaeOfficeNumber", 'fal', a."falLicenseNumber", 'thCompany', a."thaiCompanyNumber", 'thAssoc', a."thaiAssociationNumber", 'ukScheme', a."ukRedressScheme", 'ukRedress', a."ukRedressNumber", 'ukLarn', a."ukLettingAgentNumber", 'verification', a.verification, 'agency', ag.name, 'mobile', a.mobile,
     'viber', a."viberNumber", 'whatsapp', a."whatsappNumber", 'languages', a.languages, 'reply', a."medianReplyMinutes") AS agent,
   COALESCE((SELECT json_agg(json_build_object('key', m."storageKey", 'caption', m.caption) ORDER BY m."sortOrder")
             FROM "PropertyMedia" m WHERE m."propertyId" = p.id AND m.kind = 'PHOTO'), '[]'::json) AS photos,

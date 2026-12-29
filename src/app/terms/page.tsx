@@ -22,7 +22,7 @@ const sections: [string, React.ReactNode][] = [
     "What the site is",
     <>
       <p>
-        Go Search Property is a listing portal. It shows properties for sale and for rent in the Philippines, the United Arab Emirates, Thailand{SA_FAL_LICENCE && " and Saudi Arabia"} that real estate brokers, salespersons and agents publish, and passes your inquiries to them.
+        Go Search Property is a listing portal. It shows properties for sale and for rent in the Philippines, the United Arab Emirates, Thailand, the United Kingdom{SA_FAL_LICENCE && " and Saudi Arabia"} that real estate brokers, salespersons and agents publish, and passes your inquiries to them.
       </p>
       <p>
         We are not a party to any sale, lease or reservation. We do not act as your broker or agent, hold deposits or reservation fees, or give legal, tax or financial advice. Deal directly with the listing agent, and never pay anyone through a link or account you cannot verify.
@@ -44,6 +44,9 @@ const sections: [string, React.ReactNode][] = [
       <p>
         Thailand has no licence for real estate agents. We check that each agent listing in Thailand has a registered company or belongs to a real estate association, but that is not a licence or a guarantee. Before paying anything, check the title deed at the Land Office, and, if you are not a Thai citizen, that a condo still has foreign quota and that your money arrives from abroad in a foreign currency. Foreigners cannot own land in Thailand; houses and villas are usually leased, for up to 30 years. For off-plan condos, check the project&apos;s permits and use the standard reservation contract.
       </p>
+      <p>
+        The UK has no licence for estate or letting agents, but every estate agent, and every letting agent in England and Wales, must belong to an approved redress scheme. We check each UK agent&apos;s membership of The Property Ombudsman or Property Redress (or a Scottish letting agent&apos;s entry on the Letting Agent Register) before their listings go live; that is not a guarantee. UK listings must show the council tax band, the EPC rating and, for sales, the tenure (with the years left on a lease, the service charge and ground rent); lettings must show the rent and deposit. In England, from 1 May 2026, a letting must advertise a rent, agents may not invite or accept offers above it, and no more than one month&apos;s rent can be asked in advance. Before buying, use a solicitor or licensed conveyancer and get a survey; before renting, check that the deposit will be protected in a government-approved scheme.
+      </p>
       {SA_FAL_LICENCE && (
         <p>
           In Saudi Arabia, brokers must hold a FAL licence from the Real Estate General Authority (REGA), and every listing must show its own REGA advertising licence number. Go Search Property operates as a licensed electronic real estate platform (FAL licence {SA_FAL_LICENCE}). Before paying anything, check the broker&apos;s licence and the advertising licence with REGA, confirm that the title is registered and, if you are not a Saudi citizen, that the property is in a zone where you may own it. For off-plan projects, check the project&apos;s Wafi licence and make sure payments go to its escrow account.
@@ -55,7 +58,7 @@ const sections: [string, React.ReactNode][] = [
     "Prices, conversions and calculators",
     <>
       <p>
-        Prices are in {SA_FAL_LICENCE ? "Philippine pesos, UAE dirhams, Thai baht or Saudi riyals" : "Philippine pesos, UAE dirhams or Thai baht"} as set by the agent. Amounts shown in other currencies are estimates using Bangko Sentral ng Pilipinas reference rates and are for guidance only. Loan, mortgage and amortization figures from our calculators are estimates; the bank, Pag-IBIG Fund or developer sets the final terms.
+        Prices are in {SA_FAL_LICENCE ? "Philippine pesos, UAE dirhams, Thai baht, pounds sterling or Saudi riyals" : "Philippine pesos, UAE dirhams, Thai baht or pounds sterling"} as set by the agent. Amounts shown in other currencies are estimates using Bangko Sentral ng Pilipinas reference rates and are for guidance only. Loan, mortgage and amortization figures from our calculators are estimates; the bank, Pag-IBIG Fund or developer sets the final terms.
       </p>
     </>,
   ],
@@ -119,5 +122,5 @@ const sections: [string, React.ReactNode][] = [
 ];
 
 export default function TermsPage() {
-  return <LegalPage title="Terms of use" intro="The rules for using Go Search Property." updated="28 December 2026" sections={sections} />;
+  return <LegalPage title="Terms of use" intro="The rules for using Go Search Property." updated="29 December 2026" sections={sections} />;
 }
