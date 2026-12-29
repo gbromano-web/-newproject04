@@ -619,6 +619,22 @@ The fourth market, **live at once**: Thailand has no licence for property websit
 
 **Not yet:** the mobile app (Philippines and UAE only); Thai-language pages; LINE as a contact option.
 
+### 3.28 United Kingdom (`/uk`), added 29 Dec 2026
+
+The fifth market, **live at once**: the UK has no licence for property websites or agents. Pounds (GBP, £), square feet, rent monthly, menus "UK". Code: market `GB` in `src/lib/markets.ts`, `src/lib/uk/` (places with nation, finance and tax rules, agent credentials, material-information values), `src/components/uk/` (calculator). Visitors in the UK who open `/` go to `/uk`. No ownership badge or "International buyers" filter: anyone may buy (`ownershipBadge`/`ownershipFilter` are `null`).
+
+**Agents** (`UK_AGENT`): sign up with a redress scheme (`TPO` or `PRS`) and membership number, or a Scottish Letting Agent Register number (`LARN` + 7 digits); one is required (`agent_license_fields`). The admin checks the number on the scheme's public register (or the Scottish register) and that the name matches.
+
+**Listings: material information** (NTSELAT guidance). Columns on `Property`: `tenure`, `leaseYearsRemaining`, `serviceChargeYearly`, `groundRentYearly`, `councilTaxBand` (A-I, `RATES` in NI, `EXEMPT`), `epcRating` (A-G, `EXEMPT`), `depositAmount`. The form asks for them; the trigger `property_market_rules` refuses a live GB listing without council tax and EPC, tenure for sales, lease years for leaseholds, deposit for lettings. Shown on the property page.
+
+**Calculator** (`src/lib/uk/financing.ts`): SDLT (England, NI) from 1 Apr 2025 with first-time buyer relief to £500k, +5% additional homes, +2% non-resident; LBTT (Scotland) with 8% ADS; LTT (Wales) with higher rates from 11 Dec 2024. Deposit 5% (25% buy-to-let, second homes, non-residents). Rate: Moneyfacts five-year fix 5.98% (Dec 2026); update `UK_RATES` when rates or tax bands change.
+
+**Payments:** plans as the UAE ($79/$269; shared 59/99), UK VAT 20%. Checkout for GB is **off** until UK VAT registration and Stripe Tax are set up.
+
+**Live database:** `25_uk_market` (repo `13_uk_market`) and the 43 UK places applied 29 Dec 2026. **`26_uk_rules` (licence rule and trigger from `postgis.sql`) still to apply:** until it is, approving a UK agent fails and UK listings can't be published. Terms and Privacy have UK sections (terms version `2026-12-29`).
+
+**Owner to do:** UK VAT registration; legal review incl. UK GDPR Art. 27 representative and ICO registration. **Not yet:** mobile app; postcode search; Rightmove-style floor plans.
+
 ## 4. Configuration
 
 | Variable | Where | Purpose |
