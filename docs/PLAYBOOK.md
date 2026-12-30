@@ -621,7 +621,7 @@ The fourth market, **live at once**: Thailand has no licence for property websit
 
 ### 3.28 United Kingdom (`/uk`), added 29 Dec 2026
 
-The fifth market. **In progress (switched off) since 29 Dec 2026:** the menu shows "Soon", `/uk` shows a coming-soon notice (noindex), its other pages redirect there, and UK sign-up, footer and sitemap entries are hidden. **To open it:** apply `26_uk_rules` on the live database, then set `NEXT_PUBLIC_UK_LIVE=1` in Vercel (Production) and redeploy. The UK has no licence for property websites or agents. Pounds (GBP, £), square feet, rent monthly, menus "UK". Code: market `GB` in `src/lib/markets.ts`, `src/lib/uk/` (places with nation, finance and tax rules, agent credentials, material-information values), `src/components/uk/` (calculator). Visitors in the UK who open `/` go to `/uk`. No ownership badge or "International buyers" filter: anyone may buy (`ownershipBadge`/`ownershipFilter` are `null`).
+The fifth market. **In progress (switched off) since 29 Dec 2026:** the menu shows "Soon", `/uk` shows a coming-soon notice (noindex), its other pages redirect there, and UK sign-up, footer and sitemap entries are hidden. **To open it:** set `NEXT_PUBLIC_UK_LIVE=1` in Vercel (Production) and redeploy. The UK has no licence for property websites or agents. Pounds (GBP, £), square feet, rent monthly, menus "UK". Code: market `GB` in `src/lib/markets.ts`, `src/lib/uk/` (places with nation, finance and tax rules, agent credentials, material-information values), `src/components/uk/` (calculator). Visitors in the UK who open `/` go to `/uk`. No ownership badge or "International buyers" filter: anyone may buy (`ownershipBadge`/`ownershipFilter` are `null`).
 
 **Agents** (`UK_AGENT`): sign up with a redress scheme (`TPO` or `PRS`) and membership number, or a Scottish Letting Agent Register number (`LARN` + 7 digits); one is required (`agent_license_fields`). The admin checks the number on the scheme's public register (or the Scottish register) and that the name matches.
 
@@ -631,7 +631,7 @@ The fifth market. **In progress (switched off) since 29 Dec 2026:** the menu sho
 
 **Payments:** plans as the UAE ($79/$269; shared 59/99), UK VAT 20%. Checkout for GB is **off** until UK VAT registration and Stripe Tax are set up.
 
-**Live database:** `25_uk_market` (repo `13_uk_market`) and the 43 UK places applied 29 Dec 2026. **`26_uk_rules` (licence rule and trigger from `postgis.sql`) still to apply, now as `28_malaysia_and_uk_rules` (3.29):** until it is, approving a UK agent fails and UK listings can't be published. Terms and Privacy have UK sections (terms version `2026-12-29`).
+**Live database:** `25_uk_market` (repo `13_uk_market`) and the 43 UK places applied 29 Dec 2026. The UK rules (planned as `26_uk_rules`) were applied on 30 Dec 2026 as part of `28_malaysia_and_uk_rules` (3.29). Terms and Privacy have UK sections (terms version `2026-12-29`).
 
 **Owner to do:** UK VAT registration; legal review incl. UK GDPR Art. 27 representative and ICO registration. **Not yet:** mobile app; postcode search; Rightmove-style floor plans.
 
@@ -647,7 +647,7 @@ The sixth market, **live at once**: Malaysia has no licence for property website
 
 **Money:** plans as Thailand ($29/$89; shared 29/49), service tax 8%. `PaymentControl` row `MY` starts **off**: turn on once registered for service tax on digital services (required above RM500,000 a year) and Stripe Tax covers it. MYR added to "Also show prices in" at 15.3997 pesos (BSP, 23 Dec 2026).
 
-**Live database:** `27_malaysia_market` (repo `14_malaysia_market`) and the 50 Malaysian places applied 30 Dec 2026. **`28_malaysia_and_uk_rules` still to apply** (it also carries the UK rules): until it is, approving a Malaysian agent fails and Malaysian listings can't be published. Terms and Privacy have Malaysian sections (terms version `2026-12-30`).
+**Live database:** `27_malaysia_market` (repo `14_malaysia_market`) and the 50 Malaysian places applied 30 Dec 2026. `28_malaysia_and_uk_rules` (licence rule and trigger from `postgis.sql`, also carrying the UK rules) applied 30 Dec 2026. Terms and Privacy have Malaysian sections (terms version `2026-12-30`).
 
 **Owner to do:** service tax registration when needed; legal review (PDPA 2010, BOVAEA advertising rules). **Not yet:** Malay-language pages; mobile app.
 
