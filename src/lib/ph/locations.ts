@@ -2,6 +2,7 @@ import type { CountryCode } from "../markets";
 import { SA_LOCATIONS } from "../saudi/locations";
 import { TH_LOCATIONS } from "../thailand/locations";
 import { UK_LOCATIONS } from "../uk/locations";
+import { MY_LOCATIONS } from "../malaysia/locations";
 import { UAE_LOCATIONS } from "../uae/locations";
 
 // Starter location tree: Region > Province > City > District/CBD.
@@ -223,7 +224,7 @@ export interface FlatLocation {
 export function flattenLocations(nodes = PH_LOCATIONS, parent: FlatLocation | null = null, country: CountryCode = "PH"): FlatLocation[] {
   return nodes.flatMap((n) => {
     const own = slugify(n.name);
-    const key = parent ? `${parent.key}/${own}` : country === "AE" ? `uae/${own}` : country === "SA" ? `saudi/${own}` : country === "TH" ? `thailand/${own}` : country === "GB" ? `uk/${own}` : own;
+    const key = parent ? `${parent.key}/${own}` : country === "AE" ? `uae/${own}` : country === "SA" ? `saudi/${own}` : country === "TH" ? `thailand/${own}` : country === "GB" ? `uk/${own}` : country === "MY" ? `malaysia/${own}` : own;
     // "Bonifacio Global City, Taguig" — show the nearest city for districts, the province for cities
     const displayName = parent && n.level !== "REGION" && parent.level !== "REGION" ? `${n.name}, ${parent.name}` : n.name;
     const row: FlatLocation = {
@@ -246,9 +247,9 @@ export function flattenLocations(nodes = PH_LOCATIONS, parent: FlatLocation | nu
 
 /** Every place in every market, Philippines first. */
 export function allLocations(): FlatLocation[] {
-  return [...flattenLocations(PH_LOCATIONS, null, "PH"), ...flattenLocations(UAE_LOCATIONS, null, "AE"), ...flattenLocations(SA_LOCATIONS, null, "SA"), ...flattenLocations(TH_LOCATIONS, null, "TH"), ...flattenLocations(UK_LOCATIONS, null, "GB")];
+  return [...flattenLocations(PH_LOCATIONS, null, "PH"), ...flattenLocations(UAE_LOCATIONS, null, "AE"), ...flattenLocations(SA_LOCATIONS, null, "SA"), ...flattenLocations(TH_LOCATIONS, null, "TH"), ...flattenLocations(UK_LOCATIONS, null, "GB"), ...flattenLocations(MY_LOCATIONS, null, "MY")];
 }
 
 /** Places in one market. */
 export const locationsFor = (country: CountryCode) =>
-  country === "AE" ? flattenLocations(UAE_LOCATIONS, null, "AE") : country === "SA" ? flattenLocations(SA_LOCATIONS, null, "SA") : country === "TH" ? flattenLocations(TH_LOCATIONS, null, "TH") : country === "GB" ? flattenLocations(UK_LOCATIONS, null, "GB") : flattenLocations(PH_LOCATIONS, null, "PH");
+  country === "AE" ? flattenLocations(UAE_LOCATIONS, null, "AE") : country === "SA" ? flattenLocations(SA_LOCATIONS, null, "SA") : country === "TH" ? flattenLocations(TH_LOCATIONS, null, "TH") : country === "GB" ? flattenLocations(UK_LOCATIONS, null, "GB") : country === "MY" ? flattenLocations(MY_LOCATIONS, null, "MY") : flattenLocations(PH_LOCATIONS, null, "PH");

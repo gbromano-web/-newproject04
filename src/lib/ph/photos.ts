@@ -198,6 +198,35 @@ export const PHOTOS = {
     "photo-1722483537725-3807a1bb78c7", "N10DaC0T8Pg", "Mike Anderson", "anderson_mike",
     "Ao Nang Beach in Krabi at sunset, a boat in the distance",
   ),
+  // Malaysia (each checked on its Unsplash page: location and the free Unsplash License, December 2026)
+  klPetronas: unsplash(
+    "photo-1569874615074-d66c57049270", "GcueZ9hmD6c", "Sasha India", "sasha_india",
+    "The Petronas Twin Towers above KLCC Park, Kuala Lumpur",
+  ),
+  klSkylineSunset: unsplash(
+    "photo-1738681172857-4fb5dfe22f14", "vH9z9d6Mbd8", "Igor Savelev", "isavelev",
+    "Kuala Lumpur's skyline at sunset, seen from a high-rise",
+  ),
+  penangGeorgeTownCoast: unsplash(
+    "photo-1746543763530-85b23a44ab21", "GduUowJExNk", "Kelvin Zyteng", "zyteng",
+    "George Town's towers and coastal highway on Penang Island",
+  ),
+  penangHeritage: unsplash(
+    "photo-1736732603896-5d0eeeb9d9d5", "-aJ17FxrDMI", "Xuedi Liu", "liuxuedi",
+    "A white colonial clock-tower building in George Town, Penang",
+  ),
+  langkawiSkyCab: unsplash(
+    "photo-1647878872662-50d50c74d40e", "Azd8Or2Fcss", "Aliff Haikal", "niskal4",
+    "Islands and sea from the SkyCab, Langkawi",
+  ),
+  langkawiPantaiTengah: unsplash(
+    "photo-1718132918491-9dc0886ebb42", "af3f9tJo310", "M Hajimie", "jimyviews",
+    "Sunset on Pantai Tengah beach, Langkawi",
+  ),
+  kotaKinabaluSunset: unsplash(
+    "photo-1655429818555-057ebe02e988", "99pchbz5JW8", "Jessie Lee", "snowflakeying",
+    "Fishing boats at sunset off Kota Kinabalu, Sabah",
+  ),
   // United Kingdom (each checked on its Unsplash page: location and the free Unsplash License, December 2026)
   londonSouthwarkSunrise: unsplash(
     "photo-1511882018853-d4006256d2e6", "JlSHJOa-DCE", "tom coe", "tomcoe",

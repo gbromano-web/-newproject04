@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CURRENCIES } from "@/lib/ph/currency";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ArrowRight, ArrowUpRight, Building2, Calculator, Globe2, KeyRound, MapPinned, ReceiptText, UserRoundCheck } from "lucide-react";
@@ -41,7 +42,7 @@ const CITIES: { name: string; photo?: PhotoKey; scene: SceneKey; line: string; s
 const TRUST = [
   { icon: UserRoundCheck, title: "Checked agents", body: "Thailand has no agent licence, so we check each agent's company registration or association membership." },
   { icon: KeyRound, title: "Foreign freehold marked", body: "Condos with foreign quota available are labelled, so you know what you can own." },
-  { icon: Globe2, title: "Your currency, beside the baht", body: "Price estimates in 13 currencies, from US dollars to pesos." },
+  { icon: Globe2, title: "Your currency, beside the baht", body: `Price estimates in ${CURRENCIES.length - 1} currencies, from US dollars to pesos.` },
   { icon: MapPinned, title: "Where foreigners buy", body: "Bangkok, Phuket, Pattaya, Chiang Mai, Hua Hin and the islands." },
 ];
 

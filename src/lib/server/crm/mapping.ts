@@ -36,7 +36,7 @@ export function findPlace(places: Place[], city: string | null, area: string | n
   return !city && areas.length === 1 ? areas[0] : null;
 }
 
-const BOUNDS: Record<CountryCode, [number, number, number, number]> = { PH: [4, 22, 116, 128], AE: [22, 27, 51, 57], SA: [16, 32.5, 34, 56], TH: [5.5, 20.5, 97.3, 105.7], GB: [49.8, 61, -8.7, 2] };
+const BOUNDS: Record<CountryCode, [number, number, number, number]> = { PH: [4, 22, 116, 128], AE: [22, 27, 51, 57], SA: [16, 32.5, 34, 56], TH: [5.5, 20.5, 97.3, 105.7], GB: [49.8, 61, -8.7, 2], MY: [0.8, 7.5, 99.5, 119.5] };
 
 /** The CRM's position when it is in the country, else the place's own. */
 export function position(l: PublicListing, place: Place, country: CountryCode): { lat: number; lng: number; exact: boolean } {

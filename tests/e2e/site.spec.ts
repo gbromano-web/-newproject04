@@ -14,6 +14,7 @@ const AE = { slug: "test-dubai-marina-2br", title: "Test 2BR marina apartment" }
 const SA = { slug: "test-riyadh-malqa-villa", title: "Test 5BR villa in Al Malqa" };
 const TH = { slug: "test-thonglor-1br-condo", title: "Test 1BR condo near BTS Thong Lo" };
 const UK = { slug: "test-islington-2bed-flat", title: "Test two-bedroom flat in Islington" };
+const MY = { slug: "test-mont-kiara-3br-condo", title: "Test 3-bedroom condo in Mont Kiara" };
 
 test.describe("Country selector", () => {
   test("shows the country with its calling code, and switches country", async ({ page }) => {
@@ -24,7 +25,7 @@ test.describe("Country selector", () => {
 
     await button.click();
     const menu = page.getByRole("list", { name: "Choose a country" });
-    await expect(menu.getByRole("link")).toHaveText([/Philippines\s*\+63/, /United Arab Emirates\s*\+971/, /Thailand\s*\+66/, /United Kingdom\s*\+44/, /Saudi Arabia\s*\+966/]);
+    await expect(menu.getByRole("link")).toHaveText([/Philippines\s*\+63/, /United Arab Emirates\s*\+971/, /Thailand\s*\+66/, /Malaysia\s*\+60/, /United Kingdom\s*\+44/, /Saudi Arabia\s*\+966/]);
     await menu.getByRole("link", { name: /United Arab Emirates/ }).click();
     await expect(page).toHaveURL(/\/uae$/);
     await expect(page.getByRole("button", { name: /^Country: United Arab Emirates \(\+971\)/ })).toBeVisible();
@@ -56,7 +57,7 @@ test.describe("Country selector", () => {
   test("fits on a phone without sideways scrolling", async ({ browser }) => {
     const context = await browser.newContext({ viewport: { width: 360, height: 780 }, bypassCSP: true, baseURL: test.info().project.use.baseURL });
     const p = await context.newPage();
-    for (const path of ["/", "/uae", `/property/${AE.slug}`, "/saudi", `/property/${SA.slug}`, "/saudi/calculator", "/agent/sign-up", "/pricing", "/uae/pricing", "/saudi/pricing", "/thailand", `/property/${TH.slug}`, "/thailand/calculator", "/thailand/pricing", "/uk", `/property/${UK.slug}`, "/uk/calculator", "/uk/pricing"]) {
+    for (const path of ["/", "/uae", `/property/${AE.slug}`, "/saudi", `/property/${SA.slug}`, "/saudi/calculator", "/agent/sign-up", "/pricing", "/uae/pricing", "/saudi/pricing", "/thailand", `/property/${TH.slug}`, "/thailand/calculator", "/thailand/pricing", "/uk", `/property/${UK.slug}`, "/uk/calculator", "/uk/pricing", "/malaysia", `/property/${MY.slug}`, "/malaysia/calculator", "/malaysia/pricing"]) {
       await p.goto(path);
       expect(await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), path).toBeLessThanOrEqual(0);
     }
@@ -120,6 +121,12 @@ test.describe("Home page by location", () => {
     expect(r.headers().location).toMatch(/\/thailand$/);
   });
 
+  test("a visitor in Malaysia opens the Malaysian home page", async ({ request }) => {
+    const r = await request.get("/", { maxRedirects: 0, headers: { "x-vercel-ip-country": "MY" } });
+    expect(r.status()).toBe(307);
+    expect(r.headers().location).toMatch(/\/malaysia$/);
+  });
+
   test("a visitor in the UK opens the UK home page", async ({ request }) => {
     const r = await request.get("/", { maxRedirects: 0, headers: { "x-vercel-ip-country": "GB" } });
     expect(r.status()).toBe(307);
@@ -152,6 +159,9 @@ test.describe("Listings in both countries", () => {
     await page.goto("/uk");
     await expect(page.locator("main")).toContainText(UK.title);
     await expect(page.locator("main")).not.toContainText(TH.title);
+    await page.goto("/malaysia");
+    await expect(page.locator("main")).toContainText(MY.title);
+    await expect(page.locator("main")).not.toContainText(UK.title);
   });
 
   test("search covers places inside a place, per country", async ({ page }) => {
@@ -175,6 +185,45 @@ test.describe("Listings in both countries", () => {
     await expect(page.locator("main")).toContainText(UK.title);
     await page.goto("/uk/search?location=Manchester");
     await expect(page.locator("main")).not.toContainText(UK.title);
+  });
+
+  test("Malaysian listing: ringgit, square feet, BOVAEA numbers, tenure, foreign buyers, stamp duty", async ({ page }) => {
+    await page.goto(`/property/${MY.slug}`);
+    const main = page.locator("main");
+    await expect(main).toContainText("RM1.2M");
+    await expect(main).toContainText("sqft");
+    await expect(main).toContainText("REN 12345, firm E (1) 1234");
+    await expect(main).toContainText("Freehold");
+    await expect(main).toContainText("Open to foreigners");
+    await expect(main).toContainText("Malay");
+    // RM1.2m, Malaysian or PR: 1,000 + 8,000 + 15,000 + 8,000 = RM32,000 on the transfer
+    await expect(main).toContainText("RM32,000");
+    await page.getByLabel("You are").selectOption("FOREIGNER");
+    await expect(main).toContainText("RM96,000"); // flat 8%
+    await expect(main).toContainText("Kuala Lumpur is RM1,000,000");
+    await expect(main).not.toContainText("₱");
+  });
+
+  test("Malaysia pages: home, calculator and pricing", async ({ page }) => {
+    await page.goto("/malaysia");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Find your home in Malaysia");
+    await page.goto("/malaysia/calculator");
+    const main = page.locator("main");
+    await page.getByLabel("Property price (RM)").fill("450000");
+    await page.getByLabel("You are").selectOption("FIRST_HOME");
+    await expect(main).toContainText("pay no stamp duty on the transfer");
+    await page.getByLabel("You are").selectOption("THIRD");
+    await expect(main).toContainText("Up to 70% margin of financing");
+    await page.goto("/malaysia/pricing");
+    await expect(main).toContainText("Malaysian service tax of 8%");
+    await expect(main).toContainText("BOVAEA");
+  });
+
+  test("Malaysian rules: agents need both BOVAEA numbers, list only in Malaysia, and new launches need a KPKT permit", async () => {
+    await expect(sql(`UPDATE "Property" SET "agentId" = 'a_my' WHERE id = 'p_th'`)).rejects.toThrow(/needs an agent licensed in that country/);
+    await expect(sql(`UPDATE "Property" SET "agentId" = 'a_thai' WHERE id = 'p_my'`)).rejects.toThrow(/needs an agent licensed in that country/);
+    await expect(sql(`INSERT INTO "Agent"(id, "userId", "licenseType", "myAgentNumber", "displayName", mobile, "updatedAt") VALUES ('a_nofirm', 'u_unlinked3', 'MY_AGENT', 'REN 99999', 'No Firm', '+60120000000', now())`)).rejects.toThrow(/agent_license_fields/);
+    await expect(sql(`UPDATE "Property" SET "listingType" = 'PRE_SELLING' WHERE id = 'p_my'`)).rejects.toThrow(/KPKT advertising and sales permit/);
   });
 
   test("UK listing: pounds, square feet, material information, redress scheme, mortgage with stamp duty", async ({ page }) => {

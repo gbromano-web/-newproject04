@@ -10,6 +10,14 @@ import { MARKETS, marketOf, type CountryCode } from "@/lib/markets";
 import { ListingPhoto } from "./listing-photo";
 
 const LABELS: Record<CountryCode, [string, number, number][]> = {
+  MY: [
+    ["Kuala Lumpur", 3.14, 101.69],
+    ["Penang", 5.41, 100.33],
+    ["Johor Bahru", 1.49, 103.74],
+    ["Langkawi", 6.35, 99.8],
+    ["Kota Kinabalu", 5.98, 116.07],
+    ["Kuching", 1.55, 110.36],
+  ],
   GB: [
     ["London", 51.51, -0.13],
     ["Manchester", 53.48, -2.24],
@@ -84,7 +92,7 @@ function boxAround(view: MapView, lat: number, lng: number, w: number): Box {
 /** Map of one market: the Philippines, or the UAE or Saudi Arabia with neighbours drawn faintly. */
 export function PhMap({ listings, focus = false, country }: { listings: PhListing[]; focus?: boolean; country?: CountryCode }) {
   const code = country ?? listings[0]?.country ?? "PH";
-  const VIEW = code === "AE" ? PH_MAP_VIEWS.uae : code === "SA" ? PH_MAP_VIEWS.saudi : code === "TH" ? PH_MAP_VIEWS.thailand : code === "GB" ? PH_MAP_VIEWS.uk : PH_MAP_VIEWS.philippines;
+  const VIEW = code === "AE" ? PH_MAP_VIEWS.uae : code === "SA" ? PH_MAP_VIEWS.saudi : code === "TH" ? PH_MAP_VIEWS.thailand : code === "GB" ? PH_MAP_VIEWS.uk : code === "MY" ? PH_MAP_VIEWS.malaysia : PH_MAP_VIEWS.philippines;
   const FULL: Box = { x: 0, y: 0, w: VIEW.width, h: VIEW.height };
   const m = marketOf(code);
   const initial = focus && listings[0] ? boxAround(VIEW, listings[0].lat, listings[0].lng, VIEW.width / 4) : FULL;

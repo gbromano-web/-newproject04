@@ -9,7 +9,7 @@ import { onePriceList } from "@/lib/server/crm/connection";
 import { SharedPricing } from "@/components/shared-pricing";
 import { LAUNCH_OFFER, PLANS, PLAN_CURRENCY, VAT, planPrice, type Plan } from "@/lib/plans";
 
-/** Agent plans for one country: /pricing (Philippines), /uae/pricing, /saudi/pricing, /thailand/pricing and /uk/pricing. Prices come from src/lib/plans.ts. */
+/** Agent plans for one country: /pricing (Philippines), /uae/pricing, /saudi/pricing, /thailand/pricing, /uk/pricing and /malaysia/pricing. Prices come from src/lib/plans.ts. */
 export function PricingPage({ country }: { country: CountryCode }) {
   if (onePriceList()) return <SharedPricing country={country} />;
   const plans = PLANS[country];
@@ -45,8 +45,10 @@ export function PricingPage({ country }: { country: CountryCode }) {
       `Plans are priced and charged in US dollars, before VAT. Where it applies, ${copy.vat} is added to the invoice. If your card is in ${copy.money}, your bank converts the amount and may add its own fee.`,
     ],
     [
-      brokers ? "Do I need an advertising permit?" : country === "TH" || country === "GB" ? "Do I need a licence to list?" : "Do salespersons need their own plan?",
-      country === "GB"
+      brokers ? "Do I need an advertising permit?" : country === "TH" || country === "GB" || country === "MY" ? "Do I need a licence to list?" : "Do salespersons need their own plan?",
+      country === "MY"
+        ? "Yes: in Malaysia only BOVAEA-registered estate agents, and negotiators (REN) under them, may market property. Sign up with your REN, REA or PEA number and your firm's registration number; we check both on the Board's register before your listings go live, and show them on every listing as the Board requires. New launches also need the developer's KPKT advertising and sales permit number."
+        : country === "GB"
         ? "No: the UK has no licence for estate or letting agents, but every agent must belong to an approved redress scheme. Sign up with your membership number from The Property Ombudsman or Property Redress (or, for a Scottish letting agent, your Letting Agent Register number); we check it before your listings go live. Each listing must show the council tax band, EPC rating and tenure (the deposit for lettings): the listing form asks for them."
         : country === "TH"
         ? "Thailand has no licence for property agents. Sign up with your company registration number (DBD) or your real estate association membership; we check it before your listings go live. On the Brokerage plan an agency can add up to 5 agents."

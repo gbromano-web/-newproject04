@@ -90,6 +90,19 @@ export function SignUpForm({ token }: { token: string }) {
             </>
           )}
         </>
+      ) : country === "MY" ? (
+        <>
+          <label className={label}>
+            BOVAEA registration number
+            <input className={input} name="myAgentNo" maxLength={12} placeholder="REN 12345" defaultValue={v.myAgentNo} />
+            <span className={hint}>Your REN, REA (E) or PEA number from your BOVAEA tag. It is shown on your listings, as the Board requires.</span>
+          </label>
+          <label className={label}>
+            Firm registration number
+            <input className={input} name="myFirmNo" maxLength={20} placeholder="E (1) 1234" defaultValue={v.myFirmNo} />
+            <span className={hint}>The estate agency firm you work under, as registered with BOVAEA. We check both on the Board&apos;s register before your listings go live.</span>
+          </label>
+        </>
       ) : country === "GB" ? (
         <>
           <label className={label}>

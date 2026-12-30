@@ -16,6 +16,7 @@ export const CALLING_CODES: CallingCode[] = [
   { iso: "AE", name: "United Arab Emirates", dial: "971", trunk: "0" },
   { iso: "SA", name: "Saudi Arabia", dial: "966", trunk: "0" },
   { iso: "TH", name: "Thailand", dial: "66", trunk: "0" },
+  { iso: "MY", name: "Malaysia", dial: "60", trunk: "0" },
   { iso: "QA", name: "Qatar", dial: "974" },
   { iso: "KW", name: "Kuwait", dial: "965" },
   { iso: "OM", name: "Oman", dial: "968" },

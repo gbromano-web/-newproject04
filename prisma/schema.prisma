@@ -137,6 +137,7 @@ enum LicenseType {
   SA_BROKER // FAL licence from the Real Estate General Authority (REGA), Saudi Arabia
   TH_AGENT // Thailand: no state licence; company registration (DBD) or association membership
   UK_AGENT // UK: no licence; membership of an approved redress scheme (TPO or Property Redress)
+  MY_AGENT // Malaysia: BOVAEA registration (REN, REA or PEA) and the firm's registration number
 }
 
 /// Market a location (and so a listing) belongs to
@@ -146,6 +147,7 @@ enum Country {
   SA
   TH
   GB
+  MY
 }
 
 enum VerificationStatus {
@@ -407,6 +409,8 @@ model Agent {
   ukRedressScheme              String? // UK: "TPO" or "PRS"
   ukRedressNumber              String? // UK: redress scheme membership number
   ukLettingAgentNumber         String? // Scotland: Letting Agent Register number (LARN...)
+  myAgentNumber                String? @unique // Malaysia: BOVAEA REN, REA (E) or PEA number
+  myFirmNumber                 String? // Malaysia: the estate agency firm's BOVAEA registration number
   salespersons                 Agent[]            @relation("BrokerSalespersons")
   licenseDocKey                String? // uploaded PRC ID / DHSUD certificate, private bucket
   verification                 VerificationStatus @default(PENDING)

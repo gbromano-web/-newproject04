@@ -49,7 +49,8 @@ INSERT INTO "User"(id, email, role, "updatedAt") VALUES
   ('u_uae', 'uae@test.local', 'AGENT', now()),
   ('u_saudi', 'saudi@test.local', 'AGENT', now()),
   ('u_thai', 'thai@test.local', 'AGENT', now()),
-  ('u_uk', 'uk@test.local', 'AGENT', now());
+  ('u_uk', 'uk@test.local', 'AGENT', now()),
+  ('u_my', 'my@test.local', 'AGENT', now());
 INSERT INTO "Agency"(id, name, slug, "updatedAt") VALUES ('ag_test', 'Test Realty', 'test-realty', now());
 INSERT INTO "Agent"(id, "userId", "agencyId", "licenseType", "prcLicenseNumber", "uaeRegulator", "uaeBrokerNumber", "uaeOfficeNumber", "displayName", mobile, verification, "updatedAt") VALUES
   ('a_agent', 'u_agent', 'ag_test', 'REAL_ESTATE_BROKER', '0099999', NULL, NULL, NULL, 'Maria Santos', '+639990000001', 'VERIFIED', now()),
@@ -62,6 +63,8 @@ INSERT INTO "Agent"(id, "userId", "licenseType", "thaiCompanyNumber", "thaiAssoc
   ('a_thai', 'u_thai', 'TH_AGENT', '0105561234567', 'TREBA 1234', 'Somchai Rattanakorn', '+66812345678', '66812345678', 'VERIFIED', now());
 INSERT INTO "Agent"(id, "userId", "licenseType", "ukRedressScheme", "ukRedressNumber", "displayName", mobile, languages, verification, "updatedAt") VALUES
   ('a_uk', 'u_uk', 'UK_AGENT', 'TPO', 'T01234', 'Emma Clarke', '+447700900123', ARRAY['English'], 'VERIFIED', now());
+INSERT INTO "Agent"(id, "userId", "licenseType", "myAgentNumber", "myFirmNumber", "displayName", mobile, "whatsappNumber", languages, verification, "updatedAt") VALUES
+  ('a_my', 'u_my', 'MY_AGENT', 'REN 12345', 'E (1) 1234', 'Aisyah Rahman', '+60123456789', '60123456789', ARRAY['English', 'Malay'], 'VERIFIED', now());
 INSERT INTO "Lead"(id, "agentId", channel, name, email, message, "updatedAt") VALUES
   ('l_agent', 'a_agent', 'INQUIRY', 'Ana Reyes', 'ana@example.com', 'Is parking included?', now()),
   ('l_new', 'a_new', 'INQUIRY', 'Omar Haddad', 'omar@example.com', 'Is the unit vacant?', now());
@@ -99,6 +102,11 @@ INSERT INTO "Property"(id, reference, slug, title, description, "listingType", "
 SELECT 'p_uk', 'GSP-GB1', 'test-islington-2bed-flat', 'Test two-bedroom flat in Islington', 'Second-floor flat with a balcony, five minutes to Angel station.', 'SALE', 'CONDOMINIUM', 'ACTIVE', 650000, 70, 2, 1,
   id, 51.5362, -0.1033, 'a_uk', now() - interval '5 day', 'LEASEHOLD', 118, 1800, 250, 'D', 'C', now()
 FROM "Location" WHERE slug = 'uk/london/islington';
+INSERT INTO "Property"(id, reference, slug, title, description, "listingType", "propertyType", status, price, "floorAreaSqm", bedrooms, bathrooms,
+  "locationId", lat, lng, "agentId", "publishedAt", tenure, "foreignOwnershipEligible", "updatedAt")
+SELECT 'p_my', 'GSP-MY1', 'test-mont-kiara-3br-condo', 'Test 3-bedroom condo in Mont Kiara', 'High-floor condo with a pool, near the international schools.', 'SALE', 'CONDOMINIUM', 'ACTIVE', 1200000, 130, 3, 2,
+  id, 3.1717, 101.6503, 'a_my', now() - interval '6 day', 'FREEHOLD', true, now()
+FROM "Location" WHERE slug = 'malaysia/kuala-lumpur/mont-kiara';
 `);
 
 const server = new PGLiteSocketServer({ db, port: PORT, host: "127.0.0.1", maxConnections: 20 });

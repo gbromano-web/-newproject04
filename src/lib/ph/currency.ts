@@ -37,6 +37,8 @@ export const CURRENCIES: CurrencyInfo[] = [
   { code: "SAR", symbol: "SAR ", name: "Saudi riyal", phpPerUnit: 16.9036, locale: "en-SA" },
   // Added 28 Dec 2026 (investing.com THB/PHP close, 24 Dec 2026); refresh with the others
   { code: "THB", symbol: "฿", name: "Thai baht", phpPerUnit: 1.8893, locale: "en-TH" },
+  // Added 30 Dec 2026 (BSP reference rate, 23 Dec 2026); refresh with the others
+  { code: "MYR", symbol: "RM", name: "Malaysian ringgit", phpPerUnit: 15.3997, locale: "en-MY" },
 ];
 
 const getCurrency = (code: string) => CURRENCIES.find((c) => c.code === code) ?? CURRENCIES[0];

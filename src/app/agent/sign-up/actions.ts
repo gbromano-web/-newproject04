@@ -1,6 +1,7 @@
 "use server";
 
 import { createHash } from "node:crypto";
+import { myLicence } from "@/lib/malaysia/licence";
 import { ukLicence } from "@/lib/uk/licence";
 import { BOT_BLOCKED, blockedAsBot } from "@/lib/server/bot-check";
 import { headers } from "next/headers";
@@ -18,7 +19,7 @@ import { applicationAlert } from "@/lib/server/notices";
 import type { AgentApplication } from "@/lib/server/agent-session";
 
 /** Values echoed back on an error so the form stays filled (never the password). */
-export type SignUpValues = Partial<Record<"fullName" | "email" | "country" | "licenseType" | "prc" | "dhsud" | "supervisor" | "emirate" | "brn" | "orn" | "fal" | "dbd" | "assoc" | "redress" | "redressNo" | "larn" | "brokerage", string>>;
+export type SignUpValues = Partial<Record<"fullName" | "email" | "country" | "licenseType" | "prc" | "dhsud" | "supervisor" | "emirate" | "brn" | "orn" | "fal" | "dbd" | "assoc" | "redress" | "redressNo" | "larn" | "myAgentNo" | "myFirmNo" | "brokerage", string>>;
 export type SignUpState = { error?: string; field?: string; ok?: string; values?: SignUpValues };
 
 const EMAIL = /^[^\s@<>()]+@[^\s@<>()]+\.[^\s@<>()]{2,}$/;
@@ -31,8 +32,10 @@ const DBD = /^\d{13}$/; // Thai juristic person (company) registration number
 const ASSOC = /^[A-Za-z0-9][A-Za-z0-9 .\/-]{2,39}$/; // e.g. "TREBA 1234"
 const REDRESS_NO = /^[A-Za-z0-9][A-Za-z0-9\/-]{2,19}$/; // TPO or Property Redress membership number
 const LARN = /^LARN\d{7}$/i; // Scottish Letting Agent Register number
+const MY_AGENT_NO = /^(REN|REA|PEA|E) ?\d{3,6}$/; // BOVAEA: REN 12345 (negotiator), E 1234 (registered estate agent), PEA 1234
+const MY_FIRM_NO = /^[A-Z0-9][A-Z0-9 ().\/-]{2,19}$/; // firm registration, e.g. E (1) 1234
 const NAME = /^[\p{L}\p{M}][\p{L}\p{M} .'-]{1,99}$/u;
-const TERMS_VERSION = "2026-12-29"; // United Kingdom added
+const TERMS_VERSION = "2026-12-30"; // Malaysia added
 const HOUR = 60 * 60_000;
 const MAX_FORM_AGE_MS = 2 * HOUR;
 const minSeconds = () => Number(process.env.SIGNUP_MIN_SECONDS ?? 3);
@@ -68,6 +71,8 @@ export async function signUp(_: SignUpState, form: FormData): Promise<SignUpStat
     redress: text(form, "redress", 3),
     redressNo: text(form, "redressNo", 20).replace(/\s+/g, "").toUpperCase(),
     larn: text(form, "larn", 20).replace(/\s+/g, "").toUpperCase(),
+    myAgentNo: text(form, "myAgentNo", 12).replace(/\s+/g, " ").toUpperCase().replace(/^(REN|REA|PEA|E) ?(\d)/, "$1 $2"),
+    myFirmNo: text(form, "myFirmNo", 20).replace(/\s+/g, " ").toUpperCase(),
     brokerage: text(form, "brokerage", 120),
   };
   const fail = (error: string, field?: string): SignUpState => ({ error, field, values });
@@ -112,6 +117,13 @@ export async function signUp(_: SignUpState, form: FormData): Promise<SignUpStat
     if (values.redressNo && !REDRESS_NO.test(values.redressNo)) return fail("Enter the membership number as it appears on your scheme certificate.", "redressNo");
     if (values.larn && !LARN.test(values.larn)) return fail("A Scottish Letting Agent Register number looks like LARN1234567.", "larn");
     licence = { licenseType: "UK_AGENT", ukRedressScheme: values.redressNo && scheme ? scheme : undefined, ukRedressNumber: values.redressNo || undefined, ukLettingAgentNumber: values.larn || undefined };
+  } else if (values.country === "MY") {
+    // Malaysia: every advert must show the agent's BOVAEA number and the firm's registration number
+    if (!values.myAgentNo) return fail("Enter your BOVAEA registration number (REN, REA or PEA).", "myAgentNo");
+    if (!MY_AGENT_NO.test(values.myAgentNo)) return fail("Enter your number as it appears on your BOVAEA tag, for example REN 12345 or E 1234.", "myAgentNo");
+    if (!values.myFirmNo) return fail("Enter your firm's BOVAEA registration number.", "myFirmNo");
+    if (!MY_FIRM_NO.test(values.myFirmNo)) return fail("Enter the firm's registration number as BOVAEA shows it, for example E (1) 1234.", "myFirmNo");
+    licence = { licenseType: "MY_AGENT", myAgentNumber: values.myAgentNo, myFirmNumber: values.myFirmNo };
   } else if (values.country === "TH") {
     // Thailand has no agent licence: an agent shows a registered company or association membership
     if (!values.dbd && !values.assoc) return fail("Enter your company registration number or your real estate association membership.", "dbd");
@@ -186,7 +198,9 @@ export async function signUp(_: SignUpState, form: FormData): Promise<SignUpStat
       .catch((e) => log("warn", "signup.audit_failed", { error: e instanceof Error ? e.message : String(e) }));
     const a = application;
     const licence =
-      a.licenseType === "UK_AGENT"
+      a.licenseType === "MY_AGENT"
+        ? myLicence(a.myAgentNumber, a.myFirmNumber)
+        : a.licenseType === "UK_AGENT"
         ? ukLicence(a.ukRedressScheme, a.ukRedressNumber, a.ukLettingAgentNumber)
         : a.licenseType === "TH_AGENT"
         ? thaiLicence(a.thaiCompanyNumber, a.thaiAssociationNumber)
