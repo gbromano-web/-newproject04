@@ -631,9 +631,25 @@ The fifth market. **In progress (switched off) since 29 Dec 2026:** the menu sho
 
 **Payments:** plans as the UAE ($79/$269; shared 59/99), UK VAT 20%. Checkout for GB is **off** until UK VAT registration and Stripe Tax are set up.
 
-**Live database:** `25_uk_market` (repo `13_uk_market`) and the 43 UK places applied 29 Dec 2026. **`26_uk_rules` (licence rule and trigger from `postgis.sql`) still to apply:** until it is, approving a UK agent fails and UK listings can't be published. Terms and Privacy have UK sections (terms version `2026-12-29`).
+**Live database:** `25_uk_market` (repo `13_uk_market`) and the 43 UK places applied 29 Dec 2026. **`26_uk_rules` (licence rule and trigger from `postgis.sql`) still to apply, now as `28_malaysia_and_uk_rules` (3.29):** until it is, approving a UK agent fails and UK listings can't be published. Terms and Privacy have UK sections (terms version `2026-12-29`).
 
 **Owner to do:** UK VAT registration; legal review incl. UK GDPR Art. 27 representative and ICO registration. **Not yet:** mobile app; postcode search; Rightmove-style floor plans.
+
+### 3.29 Malaysia (`/malaysia`), added 30 Dec 2026
+
+The sixth market, **live at once**: Malaysia has no licence for property websites. Ringgit (MYR, "RM"), square feet, rent monthly, menus "MY". Code: market `MY` in `src/lib/markets.ts`, `src/lib/malaysia/` (places, finance and stamp duty rules, agent credentials, foreign-buyer minimums), `src/components/malaysia/` (calculator). Visitors in Malaysia who open `/` go to `/malaysia`.
+
+**Agents** (`MY_AGENT`): only BOVAEA (LPPEH) registered estate agents, and negotiators under them, may market property, and every advert must show the agent's number and the firm's. Sign-up asks for both: `Agent."myAgentNumber"` (REN 12345, E 1234 or PEA 1234; unique) and `"myFirmNumber"` (e.g. E (1) 1234); both are required (`agent_license_fields`) and shown on every listing. The admin checks them on BOVAEA's register.
+
+**Listings:** new launches (`PRE_SELLING`) need the developer's KPKT advertising and sales permit in `adPermitNumber` to go live (trigger `property_market_rules`); other Malaysian listings carry none. Optional `tenure` (freehold or leasehold) and `leaseYearsRemaining`. "Open to foreigners" (`foreignOwnershipEligible`) may be set on any property type; the agent declares it (state minimum price, not Bumiputera or low-cost). The site does not check state rules.
+
+**Calculator** (`src/lib/malaysia/financing.ts`): margin 90% on a first or second housing loan, 70% from the third (BNM) and for foreigners (banks 60-80%); rate 4.2% (foreigners 4.5%) on OPR 2.75% (held 5 Nov 2026); MOT duty 1/2/3/4% in bands, **flat 8% for foreigners** (transfers from 1 Jan 2026), first home up to RM500,000 exempt **until 31 Dec 2027**; loan duty 0.5%. Foreign-buyer minimums shown for KL, Selangor, Penang (island/mainland) and Johor only (`FOREIGN_MIN`). Review after each BNM meeting and each Budget; after 31 Dec 2027 check the first-home exemption.
+
+**Money:** plans as Thailand ($29/$89; shared 29/49), service tax 8%. `PaymentControl` row `MY` starts **off**: turn on once registered for service tax on digital services (required above RM500,000 a year) and Stripe Tax covers it. MYR added to "Also show prices in" at 15.3997 pesos (BSP, 23 Dec 2026).
+
+**Live database:** `27_malaysia_market` (repo `14_malaysia_market`) and the 50 Malaysian places applied 30 Dec 2026. **`28_malaysia_and_uk_rules` still to apply** (it also carries the UK rules): until it is, approving a Malaysian agent fails and Malaysian listings can't be published. Terms and Privacy have Malaysian sections (terms version `2026-12-30`).
+
+**Owner to do:** service tax registration when needed; legal review (PDPA 2010, BOVAEA advertising rules). **Not yet:** Malay-language pages; mobile app.
 
 ## 4. Configuration
 
