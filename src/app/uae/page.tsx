@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CURRENCIES } from "@/lib/ph/currency";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ArrowRight, ArrowUpRight, BadgeCheck, Calculator, FileCheck2, Globe2, Landmark, ScrollText, UserRoundCheck } from "lucide-react";
@@ -40,7 +41,7 @@ const EMIRATES: { name: string; photo: PhotoKey; scene: SceneKey; line: string; 
 const TRUST = [
   { icon: UserRoundCheck, title: "Registered brokers only", body: "Every broker shows their registration with the emirate's regulator." },
   { icon: FileCheck2, title: "Permit on every ad", body: "Dubai, Abu Dhabi and Ras Al Khaimah listings show the emirate's advertising permit number." },
-  { icon: Globe2, title: "Your currency, beside the dirham", body: "Price estimates in 12 currencies, from US dollars to pesos." },
+  { icon: Globe2, title: "Your currency, beside the dirham", body: `Price estimates in ${CURRENCIES.length - 1} currencies, from US dollars to pesos.` },
   { icon: Landmark, title: "Freehold clearly marked", body: "Listings foreigners can buy outright carry a freehold badge." },
 ];
 

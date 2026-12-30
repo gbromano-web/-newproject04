@@ -4,13 +4,13 @@
 
 import type { ListingType, PropertyType } from "./ph/listings";
 
-export type CountryCode = "PH" | "AE" | "SA" | "TH" | "GB";
+export type CountryCode = "PH" | "AE" | "SA" | "TH" | "GB" | "MY";
 
 export interface Market {
   code: CountryCode;
   name: string; // "Philippines", "UAE", "Saudi Arabia"
   inName: string; // "in the Philippines", "in the UAE"
-  currency: "PHP" | "AED" | "SAR" | "THB" | "GBP";
+  currency: "PHP" | "AED" | "SAR" | "THB" | "GBP" | "MYR";
   locale: string;
   home: string;
   search: string;
@@ -240,7 +240,47 @@ const GB: Market = {
   plotWord: "plot",
 };
 
-export const MARKETS: Record<CountryCode, Market> = { PH, AE, SA, TH, GB };
+const MY: Market = {
+  code: "MY",
+  name: "Malaysia",
+  inName: "in Malaysia",
+  currency: "MYR",
+  locale: "en-MY",
+  home: "/malaysia",
+  search: "/malaysia/search",
+  calculator: "/malaysia/calculator",
+  listingTypes: ["SALE", "RENT", "PRE_SELLING", "FORECLOSED"],
+  listingTypeLabel: { SALE: "For sale", RENT: "For rent", PRE_SELLING: "New launch", FORECLOSED: "Auction" },
+  tabLabel: { SALE: "Buy", RENT: "Rent", PRE_SELLING: "New launches", FORECLOSED: "Auctions" },
+  propertyTypes: ["CONDOMINIUM", "TOWNHOUSE", "HOUSE_AND_LOT", "LOT_ONLY", "COMMERCIAL", "AGRICULTURAL", "WAREHOUSE"],
+  propertyTypeLabel: {
+    CONDOMINIUM: "Condo or serviced residence", TOWNHOUSE: "Terrace house", HOUSE_AND_LOT: "Semi-D or bungalow", LOT_ONLY: "Land",
+    COMMERCIAL: "Commercial", AGRICULTURAL: "Agricultural land", WAREHOUSE: "Factory or warehouse",
+  },
+  propertyTypeNoun: {
+    CONDOMINIUM: "Condos and serviced residences", TOWNHOUSE: "Terrace houses", HOUSE_AND_LOT: "Semi-Ds and bungalows", LOT_ONLY: "Land",
+    COMMERCIAL: "Commercial properties", AGRICULTURAL: "Agricultural land", WAREHOUSE: "Factories and warehouses",
+  },
+  areaUnit: "sqft",
+  defaultRentPeriod: "MONTHLY",
+  ownershipBadge: "Open to foreigners",
+  ownershipFilter: {
+    title: "Only homes foreigners can buy",
+    body: "Homes the agent says are open to foreign buyers: at or above the state's minimum price for foreigners, and not Bumiputera or low-cost units. Each purchase needs the state's consent.",
+  },
+  saleSteps: [300_000, 500_000, 750_000, 1_000_000, 1_500_000, 2_000_000, 3_000_000, 5_000_000, 10_000_000],
+  rentSteps: [1_000, 1_500, 2_000, 3_000, 4_000, 6_000, 10_000, 15_000],
+  locationPlaceholder: "State, city or area",
+  hasViber: false,
+  privacyLaw: "Malaysia's Personal Data Protection Act 2010",
+  short: "MY",
+  pricing: "/malaysia/pricing",
+  timeZone: "Asia/Kuala_Lumpur",
+  plotWord: "land",
+  adNumberLabel: "KPKT advertising and sales permit",
+};
+
+export const MARKETS: Record<CountryCode, Market> = { PH, AE, SA, TH, GB, MY };
 
 /**
  * Saudi Arabia goes live only once the portal holds REGA's FAL licence for
@@ -256,8 +296,8 @@ export const SA_FAL_LICENCE = (process.env.NEXT_PUBLIC_SA_FAL_LICENCE ?? "").tri
  * (migration 26_uk_rules: UK agent check and listing trigger). Read at build time.
  */
 export const UK_LIVE = process.env.NEXT_PUBLIC_UK_LIVE === "1";
-// Thailand needs no portal licence, so it is always live.
-export const LIVE_COUNTRIES: CountryCode[] = ["PH", "AE", "TH", ...(UK_LIVE ? (["GB"] as const) : []), ...(SA_FAL_LICENCE ? (["SA"] as const) : [])];
+// Thailand and Malaysia need no portal licence, so they are always live.
+export const LIVE_COUNTRIES: CountryCode[] = ["PH", "AE", "TH", "MY", ...(UK_LIVE ? (["GB"] as const) : []), ...(SA_FAL_LICENCE ? (["SA"] as const) : [])];
 export const isLive = (code: string | null | undefined): code is CountryCode => !!code && (LIVE_COUNTRIES as string[]).includes(code);
 
 export const marketOf = (code: CountryCode | undefined | null): Market => MARKETS[code ?? "PH"] ?? PH;
@@ -268,6 +308,7 @@ export function marketFromPath(path: string): CountryCode | null {
   if (path === "/saudi" || path.startsWith("/saudi/")) return "SA";
   if (path === "/thailand" || path.startsWith("/thailand/")) return "TH";
   if (path === "/uk" || path.startsWith("/uk/")) return "GB";
+  if (path === "/malaysia" || path.startsWith("/malaysia/")) return "MY";
   if (path === "/" || path.startsWith("/search") || path.startsWith("/calculator")) return "PH";
   return null;
 }

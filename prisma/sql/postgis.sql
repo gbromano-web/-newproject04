@@ -102,10 +102,13 @@ ALTER TABLE "Agent" ADD CONSTRAINT agent_license_fields
     -- Property Redress), or a Scottish Letting Agent Register number
     WHEN 'UK_AGENT'                THEN (NULLIF(btrim("ukRedressNumber"), '') IS NOT NULL AND "ukRedressScheme" IS NOT NULL)
                                         OR NULLIF(btrim("ukLettingAgentNumber"), '') IS NOT NULL
+    -- Malaysia: the agent's BOVAEA number (REN, REA or PEA) and the firm's, both shown on adverts
+    WHEN 'MY_AGENT'                THEN NULLIF(btrim("myAgentNumber"), '') IS NOT NULL
+                                        AND NULLIF(btrim("myFirmNumber"), '') IS NOT NULL
     ELSE FALSE -- a new licence type must be added here explicitly (NULL would pass the CHECK)
   END);
 
--- ─── Market rules (Philippines / UAE / Saudi Arabia / Thailand / UK) ────────
+-- ─── Market rules (Philippines / UAE / Saudi Arabia / Thailand / UK / Malaysia)
 ALTER TABLE "Property" DROP CONSTRAINT IF EXISTS property_rent_cheques;
 ALTER TABLE "Property" ADD CONSTRAINT property_rent_cheques
   CHECK ("rentCheques" IS NULL OR "rentCheques" BETWEEN 1 AND 12);
@@ -130,12 +133,18 @@ BEGIN
     FROM "Location" l WHERE l.id = NEW."locationId";
   SELECT a."licenseType" INTO v_license FROM "Agent" a WHERE a.id = NEW."agentId";
 
-  IF v_country IS DISTINCT FROM (CASE v_license WHEN 'UAE_BROKER' THEN 'AE' WHEN 'SA_BROKER' THEN 'SA' WHEN 'TH_AGENT' THEN 'TH' WHEN 'UK_AGENT' THEN 'GB' ELSE 'PH' END)::"Country" THEN
+  IF v_country IS DISTINCT FROM (CASE v_license WHEN 'UAE_BROKER' THEN 'AE' WHEN 'SA_BROKER' THEN 'SA' WHEN 'TH_AGENT' THEN 'TH' WHEN 'UK_AGENT' THEN 'GB' WHEN 'MY_AGENT' THEN 'MY' ELSE 'PH' END)::"Country" THEN
     RAISE EXCEPTION 'Listing %: a % listing needs an agent licensed in that country', NEW.slug, v_country
       USING ERRCODE = 'check_violation';
   END IF;
   IF v_permit IS NOT NULL AND NEW.status IN ('ACTIVE', 'PENDING_REVIEW') AND NULLIF(btrim(NEW."adPermitNumber"), '') IS NULL THEN
     RAISE EXCEPTION 'Listing %: listings here need a % number before they go live', NEW.slug, v_permit
+      USING ERRCODE = 'check_violation';
+  END IF;
+  -- Malaysia: a new launch may only be advertised with the developer's KPKT advertising and sales permit
+  IF v_country = 'MY' AND NEW."listingType" = 'PRE_SELLING' AND NEW.status IN ('ACTIVE', 'PENDING_REVIEW')
+     AND NULLIF(btrim(NEW."adPermitNumber"), '') IS NULL THEN
+    RAISE EXCEPTION 'Listing %: listings here need a KPKT advertising and sales permit number before they go live', NEW.slug
       USING ERRCODE = 'check_violation';
   END IF;
   IF v_country = 'GB' AND NEW.status IN ('ACTIVE', 'PENDING_REVIEW') THEN

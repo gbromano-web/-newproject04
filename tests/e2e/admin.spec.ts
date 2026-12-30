@@ -12,11 +12,12 @@ const UNCONFIRMED = "33333333-3333-4333-8333-333333333333";
 const SAUDI = "44444444-4444-4444-8444-444444444444";
 const THAI = "55555555-5555-4555-8555-555555555555";
 const BRIT = "66666666-6666-4666-8666-666666666666";
+const MALAY = "77777777-7777-4777-8777-777777777777";
 
 const app = (a: Record<string, string>) => JSON.stringify({ application: { consentedAt: "2026-11-05T00:00:00Z", termsVersion: "2026-11-05", ...a } });
 
 const cleanUp = async () => {
-  const ids = [BROKER, SALES, UNCONFIRMED, SAUDI, THAI, BRIT];
+  const ids = [BROKER, SALES, UNCONFIRMED, SAUDI, THAI, BRIT, MALAY];
   await sql(`DELETE FROM "Agent" WHERE "userId" = ANY($1)`, [ids]);
   await sql(`DELETE FROM "User" WHERE id = ANY($1)`, [ids]);
   await sql(`DELETE FROM "ApplicationDecision" WHERE "userId" = ANY($1)`, [ids]);
@@ -60,6 +61,23 @@ test.describe("Admin: agent applications", () => {
     const [agent] = await sql<Record<string, unknown>>(
       `SELECT "licenseType"::text AS type, "thaiAssociationNumber" AS assoc, "thaiCompanyNumber" AS dbd, languages, "viberNumber" AS viber FROM "Agent" WHERE "userId" = $1`, [THAI]);
     expect(agent).toEqual({ type: "TH_AGENT", assoc: "TREBA 5678", dbd: null, languages: ["English", "Thai"], viber: null });
+  });
+
+  test("an admin approves a Malaysian negotiator: BOVAEA register check, English and Malay", async ({ page }) => {
+    await sql(
+      `INSERT INTO auth.users (id, email, email_confirmed_at, created_at, raw_user_meta_data) VALUES ($1, 'wei.penang@test.local', now(), now() - interval '2 hours', $2)`,
+      [MALAY, app({ country: "MY", fullName: "Tan Wei Ming", mobile: "+60124567890", licenseType: "MY_AGENT", myAgentNumber: "REN 54321", myFirmNumber: "E (3) 0456" })],
+    );
+    await signIn(page, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+    await page.goto("/admin/agents");
+    const wei = card(page, "Tan Wei Ming");
+    await expect(wei).toContainText("REN 54321, firm E (3) 0456");
+    await expect(wei).toContainText("Malaysia");
+    await wei.getByRole("button", { name: "Approve Tan Wei Ming" }).click();
+    await expect(page.getByText("Tan Wei Ming is approved. They can sign in and list now.")).toBeVisible();
+    const [agent] = await sql<Record<string, unknown>>(
+      `SELECT "licenseType"::text AS type, "myAgentNumber" AS ren, "myFirmNumber" AS firm, languages FROM "Agent" WHERE "userId" = $1`, [MALAY]);
+    expect(agent).toEqual({ type: "MY_AGENT", ren: "REN 54321", firm: "E (3) 0456", languages: ["English", "Malay"] });
   });
 
   test("an admin approves a UK agent: redress scheme checked on its register, English", async ({ page }) => {

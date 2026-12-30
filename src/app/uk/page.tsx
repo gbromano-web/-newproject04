@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CURRENCIES } from "@/lib/ph/currency";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ArrowRight, ArrowUpRight, Calculator, FileCheck2, Globe2, KeyRound, Landmark, MapPinned, ReceiptText, ShieldCheck, UserRoundCheck } from "lucide-react";
@@ -43,7 +44,7 @@ const CITIES: { name: string; photo?: PhotoKey; scene: SceneKey; line: string; s
 const TRUST = [
   { icon: UserRoundCheck, title: "Checked agents", body: "Every agent's redress scheme membership (The Property Ombudsman or Property Redress) is checked before their listings go live." },
   { icon: FileCheck2, title: "The facts up front", body: "Council tax band, tenure, lease length and EPC rating on every listing; the deposit on every letting." },
-  { icon: Globe2, title: "Your currency, beside the pound", body: "Price estimates in 13 currencies, from US dollars to dirhams." },
+  { icon: Globe2, title: "Your currency, beside the pound", body: `Price estimates in ${CURRENCIES.length - 1} currencies, from US dollars to dirhams.` },
   { icon: MapPinned, title: "All four nations", body: "England, Scotland, Wales and Northern Ireland, with the right purchase tax for each." },
 ];
 

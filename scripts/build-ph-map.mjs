@@ -1,5 +1,5 @@
 // Generates src/lib/ph/map-geometry.ts: pre-projected SVG outlines of the
-// Philippines, the UAE, Saudi Arabia, Thailand and the UK (Natural Earth 1:10m via world-atlas)
+// Philippines, the UAE, Saudi Arabia, Thailand, the UK and Malaysia (Natural Earth 1:10m via world-atlas)
 // for the search maps. The Gulf views also draw their neighbours faintly.
 // Projecting at build time keeps the 3.6 MB source out of the app bundle.
 //
@@ -25,6 +25,7 @@ const VIEWS = {
   // Production: MapLibre GL with vector tiles for street-level zoom.
   philippines: { width: 640, height: 900, bbox: [[116.8, 4.4], [127.0, 21.3]], land: ["Philippines"], context: [] },
   uae: { width: 900, height: 700, bbox: [[51.4, 22.5], [56.6, 26.3]], land: ["United Arab Emirates"], context: ["Oman", "Saudi Arabia", "Qatar"] },
+  malaysia: { width: 1000, height: 560, bbox: [[99.5, 0.8], [119.5, 7.5]], land: ["Malaysia"], context: ["Thailand", "Indonesia", "Brunei", "Singapore"] },
   uk: { width: 700, height: 1000, bbox: [[-8.3, 49.8], [2.0, 59.2]], land: ["United Kingdom"], context: ["Ireland", "France"] },
   thailand: { width: 700, height: 1000, bbox: [[97.2, 5.5], [105.8, 20.6]], land: ["Thailand"], context: ["Myanmar", "Laos", "Cambodia", "Malaysia", "Vietnam"] },
   saudi: { width: 900, height: 760, bbox: [[34.4, 16.2], [55.8, 32.3]], land: ["Saudi Arabia"], context: ["United Arab Emirates", "Oman", "Yemen", "Qatar", "Kuwait", "Iraq", "Jordan", "Bahrain", "Egypt"] },
@@ -66,7 +67,7 @@ export interface MapView {
   context: string;
 }
 
-export const PH_MAP_VIEWS: Record<"philippines" | "uae" | "saudi" | "thailand" | "uk", MapView> = ${JSON.stringify(out, null, 2)};
+export const PH_MAP_VIEWS: Record<"philippines" | "uae" | "saudi" | "thailand" | "uk" | "malaysia", MapView> = ${JSON.stringify(out, null, 2)};
 
 /** Same maths as d3.geoMercator with the stored scale and translate. */
 export function project(view: MapView, lat: number, lng: number) {

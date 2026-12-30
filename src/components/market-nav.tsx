@@ -83,6 +83,13 @@ const NAV: Record<CountryCode, { href: string; label: string; wide?: boolean }[]
     { href: "/uae/calculator", label: "Mortgage" },
     { href: "/uae#buying-in-the-uae", label: "Buying in the UAE", wide: true },
   ],
+  MY: [
+    { href: "/malaysia/search?type=SALE", label: "Buy" },
+    { href: "/malaysia/search?type=RENT", label: "Rent" },
+    { href: "/malaysia/search?type=PRE_SELLING", label: "New launches" },
+    { href: "/malaysia/calculator", label: "Home loan & stamp duty" },
+    { href: "/malaysia#buying-in-malaysia", label: "Buying in Malaysia", wide: true },
+  ],
   GB: [
     { href: "/uk/search?type=SALE", label: "Buy" },
     { href: "/uk/search?type=RENT", label: "Rent" },
@@ -124,6 +131,7 @@ const ALL_COUNTRIES: { code: CountryCode; short: string; full: string; dial: str
   { code: "PH", short: "PH", full: "Philippines", dial: "+63" },
   { code: "AE", short: "UAE", full: "United Arab Emirates", dial: "+971" },
   { code: "TH", short: "TH", full: "Thailand", dial: "+66" },
+  { code: "MY", short: "MY", full: "Malaysia", dial: "+60" },
   { code: "GB", short: "UK", full: "United Kingdom", dial: "+44" },
   { code: "SA", short: "KSA", full: "Saudi Arabia", dial: "+966" },
 ];

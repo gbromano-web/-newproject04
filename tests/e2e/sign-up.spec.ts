@@ -21,7 +21,7 @@ const HUMAN_PAUSE_MS = 2_100;
 const STRONG = "Sunny morning in Makati 7";
 
 type Details = {
-  country?: "PH" | "AE" | "SA" | "TH" | "GB";
+  country?: "PH" | "AE" | "SA" | "TH" | "GB" | "MY";
   fullName?: string;
   email?: string;
   mobileCode?: string;
@@ -40,6 +40,8 @@ type Details = {
   password?: string;
   confirm?: string;
   redress?: string;
+  myAgentNo?: string;
+  myFirmNo?: string;
   redressNo?: string;
   larn?: string;
   terms?: boolean;
@@ -48,7 +50,7 @@ type Details = {
 async function fillSignUp(page: Page, d: Details = {}) {
   const v = { country: "PH", fullName: "Jose Dela Cruz", email: "new.broker@test.local", mobile: "0917 123 4567", licenseType: "REAL_ESTATE_BROKER", prc: "0123456", password: STRONG, terms: true, ...d };
   const main = page.locator("main");
-  await main.locator("label", { hasText: v.country === "AE" ? "UAE" : v.country === "SA" ? "Saudi Arabia" : v.country === "TH" ? "Thailand" : v.country === "GB" ? "UK" : "Philippines" }).click();
+  await main.locator("label", { hasText: v.country === "AE" ? "UAE" : v.country === "SA" ? "Saudi Arabia" : v.country === "TH" ? "Thailand" : v.country === "GB" ? "UK" : v.country === "MY" ? "Malaysia" : "Philippines" }).click();
   await main.locator("input[name=fullName]:visible").fill(v.fullName);
   await main.locator("input[name=email]:visible").fill(v.email);
   if (v.mobileCode) await main.getByLabel("Country code").selectOption(v.mobileCode);
@@ -62,6 +64,9 @@ async function fillSignUp(page: Page, d: Details = {}) {
     }
   } else if (v.country === "SA") {
     await main.locator("input[name=fal]:visible").fill(v.fal ?? "");
+  } else if (v.country === "MY") {
+    await main.locator("input[name=myAgentNo]:visible").fill(v.myAgentNo ?? "");
+    await main.locator("input[name=myFirmNo]:visible").fill(v.myFirmNo ?? "");
   } else if (v.country === "GB") {
     if (v.redress) await main.locator("select[name=redress]").selectOption(v.redress);
     await main.locator("input[name=redressNo]:visible").fill(v.redressNo ?? "");
@@ -116,7 +121,7 @@ test.describe("A. Sign-up", () => {
     const user = await authServer.user("new.broker@test.local");
     expect(user?.confirmed).toBe(false);
     expect(user?.user_metadata.application).toMatchObject({
-      country: "PH", fullName: "Jose Dela Cruz", mobile: "+639171234567", licenseType: "REAL_ESTATE_BROKER", prcLicenseNumber: "0123456", termsVersion: "2026-12-29",
+      country: "PH", fullName: "Jose Dela Cruz", mobile: "+639171234567", licenseType: "REAL_ESTATE_BROKER", prcLicenseNumber: "0123456", termsVersion: "2026-12-30",
     });
     // Signing in before confirming is refused with a helpful message
     await page.goto("/agent/sign-in");
@@ -172,6 +177,25 @@ test.describe("A. Sign-up", () => {
     await expect(alertText(page)).toHaveText("The company registration number has 13 digits.");
     expect(await authServer.user("nothing@test.local")).toBeFalsy();
     expect(await authServer.user("short@test.local")).toBeFalsy();
+  });
+
+  test("happy path, Malaysian negotiator: REN and firm numbers, +60 mobile", async ({ page }) => {
+    await signUp(page, { country: "MY", email: "kl.agent@test.local", myAgentNo: "ren12345", myFirmNo: "e (1) 1234", mobile: "012-345 6789", brokerage: "KL Homes Realty" });
+    await expect(statusText(page)).toHaveText(MESSAGES.signUpSent("kl.agent@test.local"));
+    expect((await authServer.user("kl.agent@test.local"))?.user_metadata.application).toMatchObject({
+      country: "MY", licenseType: "MY_AGENT", myAgentNumber: "REN 12345", myFirmNumber: "E (1) 1234", mobile: "+60123456789", brokerage: "KL Homes Realty",
+    });
+    await confirmEmail(page, "kl.agent@test.local");
+    await expect(page.locator("main")).toContainText("REN 12345, firm E (1) 1234");
+  });
+
+  test("Malaysian agent: both the BOVAEA number and the firm's number are required", async ({ page }) => {
+    await signUp(page, { country: "MY", email: "nofirm@test.local", myAgentNo: "REN 12345", mobile: "012 345 6789" });
+    await expect(alertText(page)).toHaveText("Enter your firm's BOVAEA registration number.");
+    await signUp(page, { country: "MY", email: "badren@test.local", myAgentNo: "12345", myFirmNo: "E (1) 1234", mobile: "012 345 6789" });
+    await expect(alertText(page)).toHaveText("Enter your number as it appears on your BOVAEA tag, for example REN 12345 or E 1234.");
+    expect(await authServer.user("nofirm@test.local")).toBeFalsy();
+    expect(await authServer.user("badren@test.local")).toBeFalsy();
   });
 
   test("happy path, UK agent: redress scheme membership, +44 mobile", async ({ page }) => {

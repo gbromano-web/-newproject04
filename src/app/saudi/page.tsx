@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CURRENCIES } from "@/lib/ph/currency";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ArrowRight, ArrowUpRight, BadgeCheck, Calculator, FileCheck2, Globe2, Landmark, MapPinned, ReceiptText, UserRoundCheck } from "lucide-react";
@@ -44,7 +45,7 @@ const CITIES: { name: string; photo?: PhotoKey; scene: SceneKey; line: string; s
 const TRUST = [
   { icon: UserRoundCheck, title: "REGA-licensed brokers only", body: "Every broker shows their FAL licence from the Real Estate General Authority." },
   { icon: FileCheck2, title: "Ad licence on every listing", body: "Each listing carries its own REGA advertising licence number, as the law requires." },
-  { icon: Globe2, title: "Your currency, beside the riyal", body: "Price estimates in 12 currencies, from US dollars to pesos." },
+  { icon: Globe2, title: "Your currency, beside the riyal", body: `Price estimates in ${CURRENCIES.length - 1} currencies, from US dollars to pesos.` },
   { icon: MapPinned, title: "Non-Saudi buyers welcome", body: "Listings in zones approved for non-Saudi ownership are clearly marked." },
 ];
 

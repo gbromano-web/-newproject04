@@ -30,9 +30,9 @@ export const MAX_PHOTOS = 30;
 const SQFT_PER_SQM = 10.7639;
 export { TENURES, TENURE_LABEL, COUNCIL_TAX_BANDS, EPC_RATINGS };
 
-const MONEY_WORD: Record<CountryCode, string> = { PH: "pesos", AE: "dirhams", SA: "riyals", TH: "baht", GB: "pounds" };
+const MONEY_WORD: Record<CountryCode, string> = { PH: "pesos", AE: "dirhams", SA: "riyals", TH: "baht", GB: "pounds", MY: "ringgit" };
 
-export const countryOfLicence = (licenseType: string): CountryCode => (licenseType === "UAE_BROKER" ? "AE" : licenseType === "SA_BROKER" ? "SA" : licenseType === "TH_AGENT" ? "TH" : licenseType === "UK_AGENT" ? "GB" : "PH");
+export const countryOfLicence = (licenseType: string): CountryCode => (licenseType === "UAE_BROKER" ? "AE" : licenseType === "SA_BROKER" ? "SA" : licenseType === "TH_AGENT" ? "TH" : licenseType === "UK_AGENT" ? "GB" : licenseType === "MY_AGENT" ? "MY" : "PH");
 
 export type ListingValues = {
   title: string;
@@ -224,14 +224,22 @@ export function validate(v: ListingValues, country: CountryCode): { ok: CleanLis
   if (v.furnishing && !furnishing) return { field: "furnishing", error: "Choose the furnishing from the list." };
   const titleType = country === "PH" && v.titleType ? oneOf(TITLE_TYPES, v.titleType) : null;
   if (country === "PH" && v.titleType && !titleType) return { field: "titleType", error: "Choose the title type from the list." };
-  const adPermitNumber = country !== "PH" ? v.adPermitNumber.replace(/\s+/g, "") || null : null;
+  // Malaysia: only new launches carry the developer's KPKT advertising and sales permit
+  const adPermitNumber = country === "PH" || (country === "MY" && listingType !== "PRE_SELLING") ? null : v.adPermitNumber.replace(/\s+/g, "") || null;
+  if (country === "MY" && adPermitNumber && !/^[A-Za-z0-9()\/.-]{4,40}$/.test(adPermitNumber)) return { field: "adPermitNumber", error: "Enter the permit number as it appears on the developer's advertisements." };
   if (country === "SA" && adPermitNumber && !/^\d{6,14}$/.test(adPermitNumber)) return { field: "adPermitNumber", error: "Enter the REGA advertising licence number (digits only)." };
-  if (adPermitNumber && !/^[A-Za-z0-9-]{4,40}$/.test(adPermitNumber)) return { field: "adPermitNumber", error: "Enter the permit number as shown on the permit (letters, digits and dashes)." };
+  if (country !== "MY" && adPermitNumber && !/^[A-Za-z0-9-]{4,40}$/.test(adPermitNumber)) return { field: "adPermitNumber", error: "Enter the permit number as shown on the permit (letters, digits and dashes)." };
 
   // UK material information (NTSELAT guidance): council tax and EPC always,
   // tenure (and lease length) for sales, deposit for lettings
   let uk = { tenure: null as string | null, leaseYearsRemaining: null as number | null, serviceChargeYearly: null as number | null,
     groundRentYearly: null as number | null, councilTaxBand: null as string | null, epcRating: null as string | null, depositAmount: null as number | null };
+  if (country === "MY") {
+    const tenure = v.tenure === "FREEHOLD" || v.tenure === "LEASEHOLD" ? v.tenure : null;
+    const years = tenure === "LEASEHOLD" ? whole(v.leaseYears, 0, 999) : null;
+    if (Number.isNaN(years)) return { field: "leaseYears", error: "Years left on the lease: a whole number up to 999." };
+    uk = { ...uk, tenure, leaseYearsRemaining: years };
+  }
   if (country === "GB") {
     const band = oneOf(COUNCIL_TAX_BANDS, v.councilTaxBand);
     if (!band) return { field: "councilTaxBand", error: "Choose the council tax band (or rates in Northern Ireland). UK listings must show it." };
@@ -282,7 +290,7 @@ export function validate(v: ListingValues, country: CountryCode): { ok: CleanLis
       // Philippine and Thai foreign ownership applies to condos only (40% / 49% quotas); in the UAE and Saudi Arabia the agent
       // declares the zone (freehold area, or zone approved for non-Saudi ownership). Never for rentals, and not
       // in the UK, where anyone may buy anything.
-      foreignOwnershipEligible: country !== "GB" && v.foreignOwnershipEligible && (country === "AE" || country === "SA" || propertyType === "CONDOMINIUM") && listingType !== "RENT",
+      foreignOwnershipEligible: country !== "GB" && v.foreignOwnershipEligible && (country === "AE" || country === "SA" || country === "MY" || propertyType === "CONDOMINIUM") && listingType !== "RENT",
       turnoverQuarter,
       turnoverYear,
       foreclosingInstitution,

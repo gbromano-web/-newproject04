@@ -31,13 +31,14 @@ export function ListingForm({ id, country, locations, values }: { id?: string; c
   const sa = country === "SA";
   const th = country === "TH";
   const uk = country === "GB";
+  const my = country === "MY";
   const gulf = ae || sa;
   const [listingType, setListingType] = useState(v.listingType);
   const [propertyType, setPropertyType] = useState(v.propertyType);
   const [locationId, setLocationId] = useState(v.locationId);
   const lotOnly = propertyType === "LOT_ONLY" || propertyType === "AGRICULTURAL";
   const unit = m.areaUnit;
-  const currency = ae ? "AED" : sa ? "SAR" : th ? "฿" : uk ? "£" : "₱";
+  const currency = ae ? "AED" : sa ? "SAR" : th ? "฿" : uk ? "£" : my ? "RM" : "₱";
   const [tenure, setTenure] = useState(v.tenure);
   const permit = locations.find((l) => l.id === locationId)?.permit ?? null;
   const bad = (f: keyof ListingValues) => (state.field === f ? { "aria-invalid": true as const, autoFocus: true } : {});
@@ -120,9 +121,9 @@ export function ListingForm({ id, country, locations, values }: { id?: string; c
         )}
         {listingType === "FORECLOSED" && (
           <label className={clsx(label, "sm:col-span-2")}>
-            {gulf ? "Selling bank" : "Foreclosing institution"}
+            {gulf || my ? "Selling bank" : "Foreclosing institution"}
             <input name="foreclosingInstitution" maxLength={120} defaultValue={v.foreclosingInstitution} className={field("foreclosingInstitution")} {...bad("foreclosingInstitution")}
-              placeholder={ae ? "Emirates NBD" : "Pag-IBIG Fund"} />
+              placeholder={ae ? "Emirates NBD" : my ? "Maybank" : "Pag-IBIG Fund"} />
           </label>
         )}
         {sa && (
@@ -130,6 +131,13 @@ export function ListingForm({ id, country, locations, values }: { id?: string; c
             REGA advertising licence number <span className="font-normal text-ink-soft">(required to publish; shown on the listing)</span>
             <input name="adPermitNumber" inputMode="numeric" maxLength={14} defaultValue={v.adPermitNumber} className={field("adPermitNumber")} {...bad("adPermitNumber")} />
             <span className="mt-1 block text-xs font-normal text-ink-soft">Issue it for this property on REGA&apos;s platform before publishing. Without it the listing can only be saved as a draft.</span>
+          </label>
+        )}
+        {my && listingType === "PRE_SELLING" && (
+          <label className={clsx(label, "sm:col-span-2")}>
+            KPKT advertising and sales permit number <span className="font-normal text-ink-soft">(required to publish a new launch; shown on the listing)</span>
+            <input name="adPermitNumber" maxLength={40} defaultValue={v.adPermitNumber} className={field("adPermitNumber")} {...bad("adPermitNumber")} placeholder="12345-1/06-2028/0123(N)-(S)" />
+            <span className="mt-1 block text-xs font-normal text-ink-soft">The developer&apos;s permit for this project, as on its advertisements. Without it the listing can only be saved as a draft.</span>
           </label>
         )}
         {ae && (
@@ -234,7 +242,23 @@ export function ListingForm({ id, country, locations, values }: { id?: string; c
       ) : (
       <fieldset className="grid gap-4 sm:grid-cols-2">
         <legend className="mb-2 text-base font-bold text-sea-950">Ownership</legend>
-        {!gulf && !th && (
+        {my && (
+          <label className={label}>
+            Tenure <span className="font-normal text-ink-soft">(optional)</span>
+            <select name="tenure" defaultValue={v.tenure} className={field("tenure")} {...bad("tenure")}>
+              <option value="">Not stated</option>
+              <option value="FREEHOLD">Freehold</option>
+              <option value="LEASEHOLD">Leasehold</option>
+            </select>
+          </label>
+        )}
+        {my && (
+          <label className={label}>
+            Years left on the lease <span className="font-normal text-ink-soft">(leasehold, optional)</span>
+            <input name="leaseYears" type="number" min={0} max={999} defaultValue={v.leaseYears} className={field("leaseYears")} {...bad("leaseYears")} />
+          </label>
+        )}
+        {!gulf && !th && !my && (
           <label className={label}>
             Title type <span className="font-normal text-ink-soft">(optional)</span>
             <select name="titleType" defaultValue={v.titleType} className={field("titleType")} {...bad("titleType")}>
@@ -243,10 +267,10 @@ export function ListingForm({ id, country, locations, values }: { id?: string; c
             </select>
           </label>
         )}
-        {(gulf || propertyType === "CONDOMINIUM") && listingType !== "RENT" && (
+        {(gulf || my || propertyType === "CONDOMINIUM") && listingType !== "RENT" && (
           <label className="flex items-start gap-2.5 self-end pb-2.5 text-sm text-ink">
             <input type="checkbox" name="foreignOwnershipEligible" defaultChecked={v.foreignOwnershipEligible} className="mt-0.5 size-4 accent-sea-900" />
-            {ae ? "Freehold: open to foreign buyers" : sa ? "In a zone approved for non-Saudi ownership" : th ? "Foreign quota available: foreigners can buy it freehold" : "Open to foreign buyers (within the 40% foreign cap)"}
+            {ae ? "Freehold: open to foreign buyers" : sa ? "In a zone approved for non-Saudi ownership" : th ? "Foreign quota available: foreigners can buy it freehold" : my ? "Open to foreign buyers (at or above the state's minimum price for foreigners, not a Bumiputera or low-cost unit)" : "Open to foreign buyers (within the 40% foreign cap)"}
           </label>
         )}
       </fieldset>

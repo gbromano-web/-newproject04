@@ -2,6 +2,19 @@ import type { CountryCode } from "@/lib/markets";
 
 /** Small national flags drawn as SVG, so they look the same on every system (emoji flags do not show on Windows). */
 export function Flag({ code, className = "h-3.5 w-5" }: { code: CountryCode; className?: string }) {
+  if (code === "MY") {
+    // Jalur Gemilang, simplified for small sizes: 14 stripes, canton with crescent and 14-point star
+    const stripes = Array.from({ length: 14 }, (_, i) => i);
+    return (
+      <svg viewBox="0 0 28 14" className={`${className} shrink-0 rounded-[2px] ring-1 ring-black/10`} aria-hidden>
+        {stripes.map((i) => <rect key={i} y={i} width="28" height="1" fill={i % 2 ? "#fff" : "#CC0001"} />)}
+        <rect width="14" height="8" fill="#010066" />
+        <circle cx="5.2" cy="4" r="2.9" fill="#FC0" />
+        <circle cx="6.1" cy="4" r="2.4" fill="#010066" />
+        <polygon fill="#FC0" points="10.2,1.6 10.7,3.3 12.4,2.6 11.3,4 12.4,5.4 10.7,4.7 10.2,6.4 9.7,4.7 8,5.4 9.1,4 8,2.6 9.7,3.3" />
+      </svg>
+    );
+  }
   if (code === "GB") {
     // Union flag, simplified for small sizes
     return (

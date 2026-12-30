@@ -41,9 +41,9 @@ const sections: [string, React.ReactNode][] = [
     </>,
   ],
   [
-    SA_FAL_LICENCE ? "Data stored outside the countries we serve" : "Data stored outside the Philippines, the UAE, Thailand and the UK",
+    SA_FAL_LICENCE ? "Data stored outside the countries we serve" : "Data stored outside the countries we serve",
     <>
-      Our database is in the European Union (Ireland), and our hosting and payment providers may process data in the United States and other countries. Each provider is bound by a contract to protect it to a standard at least equal to the Data Privacy Act, the UAE Personal Data Protection Law and Thailand&apos;s Personal Data Protection Act, and to the UK GDPR&apos;s safeguards for data sent outside the UK (the UK recognises the European Union as adequate; for the United States we rely on the UK Extension to the EU-US Data Privacy Framework or the UK&apos;s International Data Transfer Addendum){SA_FAL_LICENCE && ", and to the safeguards the Saudi Personal Data Protection Law requires for transfers abroad"}, and to use it only to provide its service to us. You can ask us for details of these safeguards at <ContactEmail />.
+      Our database is in the European Union (Ireland), and our hosting and payment providers may process data in the United States and other countries. Each provider is bound by a contract to protect it to a standard at least equal to the Data Privacy Act, the UAE Personal Data Protection Law, Thailand&apos;s Personal Data Protection Act and Malaysia&apos;s Personal Data Protection Act 2010 (including its rules on transfers abroad), and to the UK GDPR&apos;s safeguards for data sent outside the UK (the UK recognises the European Union as adequate; for the United States we rely on the UK Extension to the EU-US Data Privacy Framework or the UK&apos;s International Data Transfer Addendum){SA_FAL_LICENCE && ", and to the safeguards the Saudi Personal Data Protection Law requires for transfers abroad"}, and to use it only to provide its service to us. You can ask us for details of these safeguards at <ContactEmail />.
     </>,
   ],
   [
@@ -64,6 +64,9 @@ const sections: [string, React.ReactNode][] = [
       If you use the site in Thailand, you have similar rights under the Personal Data Protection Act B.E. 2562 (2019), including to access, correct, delete or move your data and to object to its use. Contact us the same way; if you are not satisfied, you may complain to the Personal Data Protection Committee (PDPC).
       <br />
       <br />
+      If you use the site in Malaysia, the Personal Data Protection Act 2010 gives you the right to access and correct your data, to withdraw consent and to ask us to stop using it for direct marketing. We use your inquiry only to pass it to the agent you contacted. Contact us the same way; you may also complain to the Personal Data Protection Commissioner (JPDP).
+      <br />
+      <br />
       If you use the site in the United Kingdom, the UK GDPR and the Data Protection Act 2018 give you the right to be informed, to access your data, to have it corrected or erased, to restrict or object to its use, and to move it. We use your inquiry to pass it to the agent you contacted (to take the steps you asked for) and for our legitimate interest in running and protecting the site. Contact us the same way; you may also complain to the Information Commissioner&apos;s Office (ICO) at ico.org.uk.
       {SA_FAL_LICENCE && (
         <>
@@ -77,5 +80,5 @@ const sections: [string, React.ReactNode][] = [
 ];
 
 export default function PrivacyPage() {
-  return <LegalPage title="Privacy notice" intro="How we handle your personal data when you use Go Search Property." updated="29 December 2026" sections={sections} />;
+  return <LegalPage title="Privacy notice" intro="How we handle your personal data when you use Go Search Property." updated="30 December 2026" sections={sections} />;
 }
